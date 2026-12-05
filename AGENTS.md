@@ -5,11 +5,14 @@ macOS and Linux. Read [the spec](docs/spec.md) before changing behaviour.
 
 ## Principles
 
-- Do as little as possible. Fitout translates its manifest into existing tools
-  and lets them do the work: Homebrew (`brew bundle`) for apps and CLI tools,
-  including Flatpak on Linux, and mise for runtimes.
-- Never reimplement what those tools already do (installing, upgrading,
-  detecting installed packages, cleanup).
+- Do as little as possible, but own the experience. Use package managers for
+  the hard parts (building, downloading, dependency resolution): Homebrew for
+  casks and CLI tools, Flatpak for Linux desktop apps, mise for runtimes.
+- Replace thin wrappers when their defaults don't fit. For example, Fitout calls
+  `flatpak install --user` itself because `brew bundle` only installs Flatpaks
+  system-wide.
+- Never download, unpack or build software itself. That line is where Fitout
+  would start reimplementing a package manager.
 - Every app has a `url`, so a manual install is always possible when automation
   fails.
 - Keep the format free of anything specific to one company or person.

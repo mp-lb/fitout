@@ -1,11 +1,10 @@
 package manifest
 
-// Method maps to exactly one Brewfile line. Set one of Cask, Brew or Flatpak.
-// Remote and RemoteURL select a non-Flathub Flatpak repository.
+// Method is one native install command. Set one of Cask, Brew or Flatpak.
+// Ref is an optional .flatpakref URL for apps hosted outside Flathub.
 type Method struct {
-	Cask      string `yaml:"cask,omitempty"`
-	Brew      string `yaml:"brew,omitempty"`
-	Flatpak   string `yaml:"flatpak,omitempty"`
-	Remote    string `yaml:"remote,omitempty"`
-	RemoteURL string `yaml:"remote_url,omitempty"`
+	Cask    string `yaml:"cask,omitempty"`
+	Brew    string `yaml:"brew,omitempty"`
+	Flatpak string `yaml:"flatpak,omitempty"`
+	Ref     string `yaml:"ref,omitempty"`
 }

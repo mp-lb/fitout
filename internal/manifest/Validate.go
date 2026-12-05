@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"strings"
 
 	"github.com/mp-lb/fitout/internal/platform"
 )
@@ -69,18 +70,14 @@ func validateMethod(id string, os platform.OS, m *Method) []error {
 	if m.Flatpak != "" && os != platform.Linux {
 		errs = append(errs, fmt.Errorf("%s: flatpak is Linux only", where))
 	}
-	if (m.Remote != "" || m.RemoteURL != "") && m.Flatpak == "" {
-		errs = append(errs, fmt.Errorf("%s: remote and remote_url need flatpak", where))
-	}
-	if m.Remote != "" && !packagePattern.MatchString(m.Remote) {
-		errs = append(errs, fmt.Errorf("%s: invalid remote name %q", where, m.Remote))
-	}
-	if m.RemoteURL != "" {
-		if m.Remote == "" {
-			errs = append(errs, fmt.Errorf("%s: remote_url needs remote", where))
+	if m.Ref != "" {
+		if m.Flatpak == "" {
+			errs = append(errs, fmt.Errorf("%s: ref needs flatpak", where))
 		}
-		if err := validateURL(m.RemoteURL); err != nil {
-			errs = append(errs, fmt.Errorf("%s: remote_url %w", where, err))
+		if err := validateURL(m.Ref); err != nil {
+			errs = append(errs, fmt.Errorf("%s: ref %w", where, err))
+		} else if !strings.HasPrefix(m.Ref, "https://") || !strings.HasSuffix(m.Ref, ".flatpakref") {
+			errs = append(errs, fmt.Errorf("%s: ref must be an https URL ending in .flatpakref", where))
 		}
 	}
 	return errs

@@ -3,10 +3,10 @@ package apply
 import (
 	"errors"
 	"fmt"
-	"os/exec"
 
 	"github.com/mp-lb/fitout/internal/brew"
 	"github.com/mp-lb/fitout/internal/brewfile"
+	"github.com/mp-lb/fitout/internal/flatpak"
 	"github.com/mp-lb/fitout/internal/manifest"
 	"github.com/mp-lb/fitout/internal/mise"
 	"github.com/mp-lb/fitout/internal/platform"
@@ -28,37 +28,43 @@ func Run(opts Options) error {
 	}
 	plan := BuildPlan(m, currentOS, ids, len(opts.Only) == 0)
 
-	if currentOS == platform.Linux {
-		if _, err := exec.LookPath("flatpak"); err != nil {
-			var moved []PlannedApp
-			if plan, moved = plan.WithoutFlatpaks(); len(moved) > 0 {
-				fmt.Fprintln(opts.Out, "Flatpak is not installed; install it with your system package manager to automate these apps.")
-			}
+	fp, hasFlatpak := flatpak.Locate(opts.Out)
+	if !hasFlatpak && len(plan.FlatpakApps()) > 0 {
+		plan, _ = plan.WithoutFlatpaks()
+		fmt.Fprintln(opts.Out, "Flatpak is not installed; install it with your system package manager to automate Linux apps.")
+	}
+
+	var failed []PlannedApp
+	var errs []error
+
+	brewApps := plan.BrewApps()
+	if len(plan.Tools) > 0 || len(brewApps) > 0 {
+		if err := runBundle(plan.Tools, brewApps, opts); err != nil {
+			errs = append(errs, err)
+			failed = append(failed, brewApps...)
+		}
+	}
+	for _, app := range plan.FlatpakApps() {
+		if err := fp.Install(*app.Method); err != nil {
+			errs = append(errs, fmt.Errorf("install %s: %w", app.App.Name, err))
+			failed = append(failed, app)
 		}
 	}
 
-	var bundleErr error
-	if len(plan.Tools) > 0 || len(plan.Automated) > 0 {
-		bundleErr = runBundle(plan, opts)
-	}
-
-	var miseErr error
 	if len(opts.Only) == 0 {
 		found, err := mise.InstallGlobal()
 		if !found {
 			fmt.Fprintln(opts.Out, "mise is not installed; skipping runtimes.")
 		}
-		miseErr = err
+		errs = append(errs, err)
 	}
 
 	printManual(plan.Manual, "Install these by hand:", opts)
-	if bundleErr != nil {
-		printManual(plan.Automated, "Automatic install did not finish. If any of these are missing, install them by hand:", opts)
-	}
-	return errors.Join(bundleErr, miseErr)
+	printManual(failed, "These may not have installed. If any are missing, install them by hand:", opts)
+	return errors.Join(errs...)
 }
 
-func runBundle(plan Plan, opts Options) error {
+func runBundle(tools []string, apps []PlannedApp, opts Options) error {
 	brewPath, ok := brew.Locate()
 	if !ok {
 		if !opts.Interactive {
@@ -70,7 +76,7 @@ func runBundle(plan Plan, opts Options) error {
 			return err
 		}
 	}
-	return brew.Bundle(brewPath, brewfile.Render(plan.Tools, plan.Methods()))
+	return brew.Bundle(brewPath, brewfile.Render(tools, MethodsOf(apps)))
 }
 
 func printManual(apps []PlannedApp, heading string, opts Options) {

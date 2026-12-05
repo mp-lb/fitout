@@ -33,6 +33,17 @@ func TestBuildPlanSplitsAutomatedAndManual(t *testing.T) {
 	}
 }
 
+func TestBrewAndFlatpakAppsSplit(t *testing.T) {
+	mac := BuildPlan(testManifest(), platform.MacOS, []string{"obs"}, false)
+	if len(mac.BrewApps()) != 1 || len(mac.FlatpakApps()) != 0 {
+		t.Fatalf("mac: %+v", mac)
+	}
+	linux := BuildPlan(testManifest(), platform.Linux, []string{"obs"}, false)
+	if len(linux.BrewApps()) != 0 || len(linux.FlatpakApps()) != 1 {
+		t.Fatalf("linux: %+v", linux)
+	}
+}
+
 func TestWithoutFlatpaksMovesThemToManual(t *testing.T) {
 	plan := BuildPlan(testManifest(), platform.Linux, []string{"obs"}, false)
 	plan, moved := plan.WithoutFlatpaks()

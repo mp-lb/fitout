@@ -37,10 +37,32 @@ func BuildPlan(m *manifest.Manifest, os platform.OS, ids []string, includeTools 
 	return plan
 }
 
-// Methods returns the methods of the automated apps.
-func (p Plan) Methods() []manifest.Method {
-	methods := make([]manifest.Method, 0, len(p.Automated))
+// BrewApps returns automated apps installed by Homebrew (casks, formulae).
+func (p Plan) BrewApps() []PlannedApp {
+	var apps []PlannedApp
 	for _, a := range p.Automated {
+		if a.Method.Flatpak == "" {
+			apps = append(apps, a)
+		}
+	}
+	return apps
+}
+
+// FlatpakApps returns automated apps installed by Flatpak.
+func (p Plan) FlatpakApps() []PlannedApp {
+	var apps []PlannedApp
+	for _, a := range p.Automated {
+		if a.Method.Flatpak != "" {
+			apps = append(apps, a)
+		}
+	}
+	return apps
+}
+
+// MethodsOf returns the install methods of apps.
+func MethodsOf(apps []PlannedApp) []manifest.Method {
+	methods := make([]manifest.Method, 0, len(apps))
+	for _, a := range apps {
 		methods = append(methods, *a.Method)
 	}
 	return methods

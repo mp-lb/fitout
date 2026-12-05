@@ -15,7 +15,7 @@ import (
 
 func newAddCommand(manifestPath *string) *cobra.Command {
 	var app manifest.App
-	var cask, macBrew, flatpak, remote, remoteURL string
+	var cask, macBrew, flatpak, ref string
 	var noApply bool
 	cmd := &cobra.Command{
 		Use:   "add <id>",
@@ -28,8 +28,8 @@ func newAddCommand(manifestPath *string) *cobra.Command {
 			if cask != "" || macBrew != "" {
 				app.MacOS = &manifest.Method{Cask: cask, Brew: macBrew}
 			}
-			if flatpak != "" || remote != "" || remoteURL != "" {
-				app.Linux = &manifest.Method{Flatpak: flatpak, Remote: remote, RemoteURL: remoteURL}
+			if flatpak != "" || ref != "" {
+				app.Linux = &manifest.Method{Flatpak: flatpak, Ref: ref}
 			}
 			if err := addToManifest(*manifestPath, id, app); err != nil {
 				return err
@@ -56,8 +56,7 @@ func newAddCommand(manifestPath *string) *cobra.Command {
 	flags.StringVar(&cask, "cask", "", "macOS: Homebrew cask")
 	flags.StringVar(&macBrew, "brew", "", "macOS: Homebrew formula")
 	flags.StringVar(&flatpak, "flatpak", "", "Linux: Flatpak app id")
-	flags.StringVar(&remote, "remote", "", "Linux: Flatpak remote name, when not Flathub")
-	flags.StringVar(&remoteURL, "remote-url", "", "Linux: Flatpak remote URL, when not Flathub")
+	flags.StringVar(&ref, "ref", "", "Linux: .flatpakref URL, for apps not on Flathub")
 	flags.BoolVar(&noApply, "no-apply", false, "only edit the manifest")
 	_ = cmd.MarkFlagRequired("name")
 	_ = cmd.MarkFlagRequired("url")
