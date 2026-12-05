@@ -10,6 +10,31 @@ link, so you can always install it by hand.
 
 > Status: early development. See [the spec](docs/spec.md).
 
+## Install
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/mp-lb/fitout/main/install.sh | sh
+```
+
+This downloads the latest release for your OS and CPU, checks its checksum and
+puts `fitout` in `~/.local/bin` (set `FITOUT_INSTALL_DIR` to change that).
+
+## Use
+
+```bash
+fitout apply                      # install tools, chosen apps and runtimes
+fitout add obs-studio --name "OBS Studio" --url https://obsproject.com/download \
+  --cask obs --flatpak com.obsproject.Studio
+```
+
+The manifest lives at `~/.config/fitout/fitout.yaml` unless you pass `--file`
+or set `FITOUT_FILE`.
+
+## Releases
+
+Pushing a `v*` tag builds binaries for macOS and Linux (amd64 and arm64) with
+GoReleaser and publishes them to GitHub Releases.
+
 ## Development
 
 ```bash
