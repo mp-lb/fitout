@@ -22,7 +22,7 @@ func Run(opts Options) error {
 	if err != nil {
 		return err
 	}
-	ids, err := ChooseApps(m, opts)
+	ids, err := ChooseApps(m, currentOS, opts)
 	if err != nil {
 		return err
 	}

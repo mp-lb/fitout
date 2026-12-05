@@ -41,6 +41,11 @@ func validateApp(id string, app App) []error {
 	if err := validateURL(app.URL); err != nil {
 		errs = append(errs, fmt.Errorf("apps.%s: url %w", id, err))
 	}
+	for _, p := range app.Platforms {
+		if p != platform.MacOS && p != platform.Linux {
+			errs = append(errs, fmt.Errorf("apps.%s: unknown platform %q (use macos or linux)", id, p))
+		}
+	}
 	errs = append(errs, validateMethod(id, platform.MacOS, app.MacOS)...)
 	errs = append(errs, validateMethod(id, platform.Linux, app.Linux)...)
 	return errs

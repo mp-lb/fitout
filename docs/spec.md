@@ -71,6 +71,12 @@ apps:
       flatpak: org.ladybird.Ladybird
       ref: https://flatpak.ladybird.org/ladybird.flatpakref
 
+  orbstack:
+    name: OrbStack
+    url: https://orbstack.dev/download
+    platforms: [macos]   # not offered on Linux at all
+    macos: { cask: orbstack }
+
   comfyui:
     name: ComfyUI
     url: https://www.comfy.org/download
@@ -88,6 +94,8 @@ Rules:
   manager directly.
 - `ref` installs a Flatpak from the vendor's `.flatpakref` instead of Flathub.
 - A platform with no entry means a manual install on that platform.
+- `platforms` limits an app to some operating systems. Elsewhere it is not
+  offered at all, rather than shown as a manual install.
 - Runtimes are not in this manifest. They stay in mise's global config, which is
   already declarative.
 

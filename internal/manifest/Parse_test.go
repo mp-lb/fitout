@@ -3,6 +3,8 @@ package manifest
 import (
 	"strings"
 	"testing"
+
+	"github.com/mp-lb/fitout/internal/platform"
 )
 
 const validManifest = `
@@ -48,6 +50,7 @@ func TestParseRejectsBadManifests(t *testing.T) {
 		"ref not flatpakref": {"apps:\n  a:\n    name: A\n    url: https://a.dev\n    linux: { flatpak: a.b, ref: https://r.dev/repo/ }\n", "ending in .flatpakref"},
 		"ref without id":     {"apps:\n  a:\n    name: A\n    url: https://a.dev\n    linux: { ref: https://r.dev/a.flatpakref }\n", "ref needs flatpak"},
 		"quote in name":      {"apps:\n  a:\n    name: A\n    url: https://a.dev\n    macos: { cask: 'a\"b' }\n", "invalid package name"},
+		"bad platform":       {"apps:\n  a:\n    name: A\n    url: https://a.dev\n    platforms: [windows]\n", "unknown platform"},
 		"bad id":             {"apps:\n  Bad_ID:\n    name: A\n    url: https://a.dev\n", "lowercase"},
 	}
 	for name, tc := range cases {
@@ -57,5 +60,18 @@ func TestParseRejectsBadManifests(t *testing.T) {
 				t.Fatalf("want error containing %q, got %v", tc.want, err)
 			}
 		})
+	}
+}
+
+func TestAppIDsForFiltersByPlatform(t *testing.T) {
+	m, err := Parse([]byte("apps:\n  orbstack:\n    name: OrbStack\n    url: https://orbstack.dev\n    platforms: [macos]\n    macos: { cask: orbstack }\n  obs:\n    name: OBS\n    url: https://obs.dev\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := AppIDsFor(m, platform.Linux); len(got) != 1 || got[0] != "obs" {
+		t.Fatalf("linux: %v", got)
+	}
+	if got := AppIDsFor(m, platform.MacOS); len(got) != 2 {
+		t.Fatalf("macos: %v", got)
 	}
 }

@@ -5,16 +5,21 @@ import (
 
 	"github.com/mp-lb/fitout/internal/manifest"
 	"github.com/mp-lb/fitout/internal/picker"
+	"github.com/mp-lb/fitout/internal/platform"
 	"github.com/mp-lb/fitout/internal/selection"
 )
 
 // ChooseApps works out which apps this run installs and saves new answers.
-func ChooseApps(m *manifest.Manifest, opts Options) ([]string, error) {
-	declared := manifest.SortedAppIDs(m)
+func ChooseApps(m *manifest.Manifest, os platform.OS, opts Options) ([]string, error) {
+	declared := manifest.AppIDsFor(m, os)
 	if len(opts.Only) > 0 {
 		for _, id := range opts.Only {
-			if _, ok := m.Apps[id]; !ok {
+			app, ok := m.Apps[id]
+			if !ok {
 				return nil, fmt.Errorf("unknown app %q", id)
+			}
+			if !app.AppliesTo(os) {
+				return nil, fmt.Errorf("app %q is not used on %s", id, os)
 			}
 		}
 		return opts.Only, nil
