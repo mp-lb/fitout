@@ -1,0 +1,23 @@
+[tools]
+go = "1.27.4"
+
+[tasks.build]
+description = "Build the fitout binary into bin/"
+run = "go build -ldflags \"-X main.version=$(git describe --tags --always --dirty 2>/dev/null || echo dev)\" -o bin/fitout ./cmd/fitout"
+
+[tasks.install]
+description = "Build fitout and put it on PATH at ~/.local/bin/fitout"
+depends = ["build"]
+run = "mkdir -p ~/.local/bin && ln -sf \"$PWD/bin/fitout\" ~/.local/bin/fitout"
+
+[tasks.test]
+description = "Run tests"
+run = "go test ./..."
+
+[tasks.check]
+description = "Format check, vet and test"
+run = [
+  "test -z \"$(gofmt -l .)\" || { gofmt -l .; echo 'gofmt needed'; exit 1; }",
+  "go vet ./...",
+  "go test ./...",
+]
