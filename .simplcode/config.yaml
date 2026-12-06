@@ -1,0 +1,5 @@
+slug: fitout
+type: github
+remote: mp-lb/fitout
+emoji: 🔧
+description: 'Set up a workstation from one file: apps, CLI tools and runtimes, on macOS and Linux.'
