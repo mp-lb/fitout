@@ -1,0 +1,8 @@
+# A skill set from a Forum store, installed globally with `fm skills` for the
+# listed agents. Down uninstalls the set if this layer installed it. Needs fm
+# (@mp-lb/forum-cli) and a Forum login (`fm auth login`).
+params:
+  store:  { required: true }       # workspace/store, e.g. mp-lb/skills
+  folder: { default: / }           # folder in the store; / is the root
+  agents: { default: all }         # codex, claude, antigravity or all
+requires: [fm]

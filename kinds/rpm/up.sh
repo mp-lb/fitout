@@ -1,0 +1,48 @@
+#!/bin/bash
+set -euo pipefail
+source "$(dirname "$0")/lib.sh"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+# 1. Get the file and verify it, before changing anything.
+if [ -n "$github" ]; then
+  IFS=$'\t' read -r version url sha256 < <(latest_asset) || true
+  [ -n "${url:-}" ] || { echo "$pkg: no release in $github matches $tag_pattern / $asset_pattern" >&2; exit 1; }
+  [ -n "$sha256" ] || { echo "$pkg: GitHub publishes no checksum for $url; refusing" >&2; exit 1; }
+  file="$tmp/$(basename "$url")"
+  curl -fsSL "$url" -o "$file"
+  [ "$(sha256sum "$file" | cut -d ' ' -f 1)" = "$sha256" ] || { echo "$pkg: checksum MISMATCH for $url" >&2; exit 1; }
+  echo "$pkg $version: checksum matches GitHub's."
+else
+  IFS=$'\t' read -r version file < <(find_download) || true
+  [ -n "${file:-}" ] || { echo "$pkg: no .rpm for it in $downloads" >&2; exit 1; }
+  [ -n "$key_url" ] || { echo "$pkg: a file from Downloads needs key: (the vendor's signing key)" >&2; exit 1; }
+fi
+[ "$(rpm -qp --qf '%{NAME}' "$file" 2>/dev/null)" = "$pkg" ] || { echo "$file is not the $pkg package" >&2; exit 1; }
+
+# The vendor's key, in a throwaway keyring: nothing goes into the system's.
+if [ -n "$key_url" ]; then
+  mkdir "$tmp/keys"
+  curl -fsSL "$key_url" -o "$tmp/key.asc"
+  rpmkeys --dbpath "$tmp/keys" --import "$tmp/key.asc"
+  rpmkeys --dbpath "$tmp/keys" -K "$file" | grep -q 'digests signatures OK$' ||
+    { echo "$pkg: signature check FAILED for $file" >&2; exit 1; }
+  echo "$pkg $version: signed by its vendor."
+fi
+
+# 2. Record (first run only), before changing anything.
+[ -f "$st/rpm-before" ] || rpm -qa | sort > "$st/rpm-before"
+[ -f "$st/absent-leaves" ] || for p in $leaves; do present "$p" || echo "$p"; done > "$st/absent-leaves"
+[ -f "$st/absent-groups" ] || for g in $groups; do getent group "$g" >/dev/null || echo "$g"; done > "$st/absent-groups"
+[ -f "$st/absent-alternatives" ] ||
+  for a in $alternatives; do alternatives --display "$a" >/dev/null 2>&1 || echo "$a"; done > "$st/absent-alternatives"
+if [ -n "$key_url" ] && [ ! -f "$st/vendor-keys" ]; then
+  rpm --dbpath "$tmp/keys" -q gpg-pubkey > "$st/vendor-keys"
+fi
+
+# 3. Install.
+if [ "$FITOUT_MODE" = reinstall ]; then
+  fitout run -- sudo dnf reinstall -y "$file"
+else
+  fitout run -- sudo dnf install -y "$file"
+fi

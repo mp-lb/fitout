@@ -1,0 +1,5 @@
+# Global git settings. Down puts back each key's old value, or unsets it.
+#   set: lines of "key value"
+params:
+  set: { required: true }
+requires: [git]

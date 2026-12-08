@@ -1,0 +1,5 @@
+# One global npm CLI in the shared prefix (`npm: vercel` in the manifest).
+# A package you've replaced with `npm link` is left alone. Needs npm-prefix.
+params:
+  package: { required: true }
+requires: [npm]

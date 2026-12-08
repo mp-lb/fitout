@@ -1,0 +1,7 @@
+# One tool or runtime through mise (`mise: node@lts` in the manifest), set as
+# the global default. Down restores the previous default and uninstalls only
+# versions it added. Needs a mise layer.
+params:
+  tool: { required: true }   # a mise spec: node@lts, npm:vercel, aqua:go-task/task@latest
+files: [lib.sh]
+requires: [python3]

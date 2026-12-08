@@ -2,6 +2,7 @@ package kinds
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -9,8 +10,30 @@ import (
 	"github.com/mp-lb/fitout/internal/paths"
 )
 
+// Version is the running Fitout's version; registry kinds are fetched from
+// its tag. Set by the CLI at start.
+var Version = "dev"
+
+// RegistryURL is where kinds that aren't built in and aren't listed under a
+// manifest's kinds: come from: the kinds folder of Fitout's own repo, at the
+// tag of this release (main for dev builds). FITOUT_KINDS overrides it with
+// another URL or a local folder.
+func RegistryURL() string {
+	if v := os.Getenv("FITOUT_KINDS"); v != "" {
+		return v
+	}
+	ref := "main"
+	if Version != "dev" && Version != "" {
+		ref = Version
+		if !strings.HasPrefix(ref, "v") {
+			ref = "v" + ref
+		}
+	}
+	return "https://raw.githubusercontent.com/mp-lb/fitout/" + ref + "/kinds/"
+}
+
 // Registry finds the kind for a layer: built-in, custom from the manifest's
-// kinds:, or a one-off script folder.
+// kinds:, a one-off script folder, or Fitout's kind registry.
 type Registry struct {
 	builtin map[string]Kind
 	sources map[string]string
@@ -63,12 +86,15 @@ func (r *Registry) ForSpec(spec *manifest.Spec) (Kind, map[string]string, error)
 	}
 	source, ok := r.sources[spec.Kind]
 	if !ok {
-		return nil, nil, fmt.Errorf("unknown kind %q (add it under kinds:)", spec.Kind)
+		source = registrySource(spec.Kind)
 	}
 	dir := r.resolve(source)
 	if strings.HasPrefix(source, "https://") {
 		var err error
 		if dir, err = Fetch(source, r.cache); err != nil {
+			if !ok {
+				return nil, nil, fmt.Errorf("unknown kind %q: not built in, not under kinds:, and not in the registry (%w)", spec.Kind, err)
+			}
 			return nil, nil, err
 		}
 	}
@@ -90,6 +116,15 @@ func (r *Registry) ForRecord(kind string, custom bool, meta string) (Kind, error
 		return k, nil
 	}
 	return nil, fmt.Errorf("unknown kind %q", kind)
+}
+
+// registrySource is the registry folder for a kind name.
+func registrySource(name string) string {
+	base := RegistryURL()
+	if strings.HasPrefix(base, "https://") {
+		return strings.TrimSuffix(base, "/") + "/" + name + "/"
+	}
+	return filepath.Join(paths.Expand(base), name)
 }
 
 func (r *Registry) resolve(path string) string {

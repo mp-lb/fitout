@@ -1,0 +1,8 @@
+# Agent skills from a source the `skills` CLI (skills.sh) accepts: a GitHub
+# shorthand, URL or path. Installed globally for the listed agents. Down
+# removes exactly the skills this layer added. Needs node (npx).
+params:
+  source: { required: true }                 # e.g. clerk/skills
+  agents: { default: claude-code codex }     # space-separated
+requires: [npx, python3]
+files: [lib.sh]

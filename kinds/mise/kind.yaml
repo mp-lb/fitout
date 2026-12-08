@@ -1,0 +1,6 @@
+# mise itself: the binary (checksum-verified against GitHub), its shims on
+# PATH for every login (environment.d), and optionally trusted folders.
+params:
+  trusted: {}   # space-separated folders whose mise.toml files need no prompt
+requires: [curl, python3, sha256sum]
+platforms: [linux]

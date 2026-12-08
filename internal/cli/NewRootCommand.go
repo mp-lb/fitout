@@ -1,12 +1,14 @@
 package cli
 
 import (
+	"github.com/mp-lb/fitout/internal/kinds"
 	"github.com/mp-lb/fitout/internal/paths"
 	"github.com/spf13/cobra"
 )
 
 // NewRootCommand builds the fitout command tree.
 func NewRootCommand(version string) *cobra.Command {
+	kinds.Version = version
 	root := &cobra.Command{
 		Use:   "fitout",
 		Short: "Set up a workstation from one file, and undo it",

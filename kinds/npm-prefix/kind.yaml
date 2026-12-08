@@ -1,0 +1,5 @@
+# One global npm prefix for every Node version (~/.local/share/npm-global),
+# its bin on PATH for every login, so global CLIs and `npm link` checkouts
+# survive Node upgrades. Needs node.
+params: {}
+requires: [npm]

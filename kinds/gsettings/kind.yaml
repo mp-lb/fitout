@@ -1,0 +1,15 @@
+# GNOME settings in one schema. Down puts back exactly what was there.
+#   set:    lines of "key value" (GVariant text, as gsettings prints it)
+#   add:    lines of "key item": add an item to a string list
+#   remove: lines of "key item": remove an item from a string list
+#   keep:   lines of "key": not set, but restored on down (for keys GNOME
+#           rewrites as a side effect, like app-picker-layout when pins change)
+# ${HOME} in a value is replaced with the home folder.
+params:
+  schema: { required: true }
+  set:    {}
+  add:    {}
+  remove: {}
+  keep:   {}
+files: [lib.sh]
+requires: [gsettings, dconf, python3]

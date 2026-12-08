@@ -1,0 +1,6 @@
+# An AppImage from ~/Downloads, extracted into ~/Applications/<name>/ with a
+# menu entry. Needs no FUSE and no root.
+params:
+  from: { required: true }   # file pattern in ~/Downloads, newest wins
+  name: { required: true }   # folder name in ~/Applications
+platforms: [linux]

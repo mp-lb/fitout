@@ -1,0 +1,15 @@
+# An .rpm from a GitHub release (checked against GitHub's sha256) or found in
+# ~/Downloads by package name (checked against the vendor's key).
+params:
+  package:      { required: true }   # rpm package name
+  github:       {}                   # owner/repo; else look in ~/Downloads
+  tag:          { default: "*" }     # release tag pattern
+  asset:        {}                   # asset file pattern
+  key:          {}                   # vendor key URL; required for ~/Downloads
+  leaves:       {}                   # space-separated paths/globs its scripts create
+  groups:       {}                   # space-separated groups its scripts create
+  alternatives: {}                   # space-separated alternatives it registers
+files: [lib.sh]
+requires: [dnf, rpm, rpmkeys, curl, python3]
+root: true
+platforms: [linux]

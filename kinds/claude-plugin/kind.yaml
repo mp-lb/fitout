@@ -1,0 +1,7 @@
+# A Claude Code plugin, installed for your user. Adds its marketplace first if
+# needed. Down uninstalls the plugin (and the marketplace, if it added it).
+params:
+  plugin:      { required: true }   # name@marketplace, e.g. github@claude-plugins-official
+  marketplace: {}                   # source to add if the marketplace is missing, e.g. anthropics/claude-plugins-official
+requires: [claude, python3]
+files: [lib.sh]

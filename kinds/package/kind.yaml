@@ -1,0 +1,7 @@
+# System packages via dnf. Down removes the ones that weren't installed
+# before; dnf also removes dependencies they pulled in, once unused.
+params:
+  names: { required: true }   # space-separated package names
+requires: [dnf, rpm]
+root: true
+platforms: [linux]
