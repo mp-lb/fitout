@@ -1,0 +1,8 @@
+# A drop-in for a system unit: /etc/systemd/system/<unit>.d/60-fitout-<layer>.conf.
+# Down removes it (and the .d folder if it made it), then reloads systemd.
+params:
+  unit:    { required: true }   # e.g. user@.service
+  content: { required: true }   # the drop-in's text
+requires: [systemctl]
+root: true
+platforms: [linux]

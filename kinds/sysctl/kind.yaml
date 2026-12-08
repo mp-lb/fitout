@@ -1,0 +1,7 @@
+# Kernel settings in /etc/sysctl.d/60-fitout-<layer>.conf, applied at once.
+# Down removes the file and puts back the values that were live before.
+params:
+  set: { required: true }   # lines of "key value", e.g. fs.inotify.max_user_watches 524288
+requires: [sysctl]
+root: true
+platforms: [linux]
