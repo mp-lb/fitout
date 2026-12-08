@@ -3,3 +3,4 @@
 params:
   package: { required: true }
 requires: [npm]
+needs: [npm-prefix]   # every npm layer needs the npm-prefix layer

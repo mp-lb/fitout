@@ -171,6 +171,12 @@ root: true             # Fitout unlocks sudo before the run
 - When a layer goes up, Fitout copies the kind's files into the layer's state
   folder. Down always runs that copy, so it matches what was done even if the
   kind has changed or gone.
+- `needs:` in `kind.yaml` lists kinds this kind builds on. Every layer of
+  the kind then needs the manifest's layers of those kinds, so
+  `gh: { kind: mise-tool, tool: gh@latest }` needs the `mise` layer without
+  saying so. With no such layer, planning stops and says what to add. Needs
+  on one particular layer (`npm-prefix` needs the `node` layer) go in the
+  manifest.
 - `requires:` is checked just before the layer runs, not while planning: on a
   fresh machine an earlier layer may be what installs it. A failed check names
   what's missing ("forum-cli (npm): no node").

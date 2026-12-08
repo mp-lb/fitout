@@ -113,12 +113,21 @@ func PlanInstall(m *manifest.Manifest, os platform.OS, reg *kinds.Registry, opts
 func resolveKinds(layers []*manifest.Layer, os platform.OS, reg *kinds.Registry) (map[string]*Step, error) {
 	steps := map[string]*Step{}
 	var errs []error
+	ofKind := map[string][]string{} // kind name -> layer ids
+	for _, l := range layers {
+		if spec := l.SpecFor(os); spec != nil {
+			ofKind[spec.Kind] = append(ofKind[spec.Kind], l.ID)
+		}
+	}
 	for _, l := range layers {
 		spec := l.SpecFor(os)
 		if spec == nil {
 			continue
 		}
 		kind, params, err := reg.ForSpec(spec)
+		if err == nil {
+			err = addKindNeeds(l, kind, ofKind)
+		}
 		if err == nil {
 			params, err = kinds.CheckParams(kind, params)
 		}
@@ -136,6 +145,32 @@ func resolveKinds(layers []*manifest.Layer, os platform.OS, reg *kinds.Registry)
 		}
 	}
 	return steps, errors.Join(errs...)
+}
+
+// addKindNeeds adds the layers a layer's kind builds on to its needs: a
+// mise-tool layer needs the manifest's mise layer.
+func addKindNeeds(l *manifest.Layer, kind kinds.Kind, ofKind map[string][]string) error {
+	for _, k := range kind.Needs() {
+		ids := ofKind[k]
+		if len(ids) == 0 {
+			return fmt.Errorf("kind %s needs a layer of kind %s; add one (%s: { kind: %s })", kind.Name(), k, k, k)
+		}
+		for _, id := range ids {
+			if id != l.ID && !contains(l.Needs, id) {
+				l.Needs = append(l.Needs, id)
+			}
+		}
+	}
+	return nil
+}
+
+func contains(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
+	}
+	return false
 }
 
 // decide sets a step's action from what is recorded and what is on the

@@ -5,3 +5,4 @@ params:
   tool: { required: true }   # a mise spec: node@lts, npm:vercel, aqua:go-task/task@latest
 files: [lib.sh]
 requires: [python3]
+needs: [mise]   # every mise-tool layer needs the mise layer

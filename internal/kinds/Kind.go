@@ -23,6 +23,9 @@ type Kind interface {
 	Root() bool
 	// Requires lists commands that must exist just before the layer runs.
 	Requires() []string
+	// Needs lists kinds this kind builds on: every layer of this kind needs
+	// the manifest's layers of those kinds (mise-tool needs mise).
+	Needs() []string
 	// Status reports whether the thing is on the machine, whoever put it there.
 	Status(c *Context) (Status, error)
 	Up(c *Context) error

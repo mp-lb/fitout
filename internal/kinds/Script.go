@@ -24,6 +24,8 @@ type Def struct {
 		Default  string `yaml:"default"`
 	} `yaml:"params"`
 	Requires []string `yaml:"requires"`
+	// Needs are kinds this one builds on; see Kind.Needs.
+	Needs []string `yaml:"needs"`
 	// Files are extra files the scripts use (for example lib.sh), in the
 	// same folder: copied at up and fetched with the kind.
 	Files     []string      `yaml:"files"`
@@ -87,6 +89,7 @@ func (s *Script) Validate(map[string]string) error { return nil }
 func (s *Script) Platforms() []platform.OS         { return s.Def.Platforms }
 func (s *Script) Root() bool                       { return s.Def.Root }
 func (s *Script) Requires() []string               { return s.Def.Requires }
+func (s *Script) Needs() []string                  { return s.Def.Needs }
 
 // Status runs status.sh if the kind has one: it prints "up <version>" or
 // "down", and optionally "available <version>".
