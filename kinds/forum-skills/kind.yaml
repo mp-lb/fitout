@@ -5,4 +5,4 @@ params:
   store:  { required: true }       # workspace/store, e.g. mp-lb/skills
   folder: { default: / }           # folder in the store; / is the root
   agents: { default: all }         # codex, claude, antigravity or all
-requires: [fm]
+requires: [fm, python3]
