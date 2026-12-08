@@ -14,9 +14,39 @@ func DefaultManifest() string {
 	return filepath.Join(xdgDir("XDG_CONFIG_HOME", ".config"), "fitout", "fitout.yaml")
 }
 
-// Selection is where this machine's app choices are saved.
+// StateDir holds this machine's choices, layer records and the log.
+func StateDir() string {
+	if env := os.Getenv("FITOUT_STATE_DIR"); env != "" {
+		return env
+	}
+	return filepath.Join(xdgDir("XDG_STATE_HOME", filepath.Join(".local", "state")), "fitout")
+}
+
+// Selection is where this machine's choices are saved.
 func Selection() string {
-	return filepath.Join(xdgDir("XDG_STATE_HOME", filepath.Join(".local", "state")), "fitout", "selection.yaml")
+	return filepath.Join(StateDir(), "selection.yaml")
+}
+
+// Log is the append-only history of changes.
+func Log() string {
+	return filepath.Join(StateDir(), "log.jsonl")
+}
+
+// Home returns the user's home folder.
+func Home() string {
+	home, _ := os.UserHomeDir()
+	return home
+}
+
+// Expand replaces a leading ~ with the home folder.
+func Expand(path string) string {
+	if path == "~" {
+		return Home()
+	}
+	if len(path) > 1 && path[:2] == "~/" {
+		return filepath.Join(Home(), path[2:])
+	}
+	return path
 }
 
 func xdgDir(env, fallback string) string {

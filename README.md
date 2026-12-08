@@ -1,12 +1,12 @@
 # Fitout
 
-Set up a workstation from one file: apps, CLI tools and runtimes, on macOS and
-Linux.
+Set up a workstation from one file, and undo it.
 
-Fitout reads a small YAML manifest and hands the work to tools that already do
-it well: Homebrew (`brew bundle`) installs apps and CLI tools, including
-Flatpaks on Linux, and mise installs runtimes. Anything without a package gets a
-link, so you can always install it by hand.
+A manifest lists layers: apps, tools, runtimes, settings and custom steps. Each
+has an up and a down. Fitout plans everything first, asks once, then runs;
+every change is recorded, logged and reversible. Package managers (Flatpak,
+Homebrew, mise) do the hard parts, and custom kinds are plain `up.sh` /
+`down.sh` scripts.
 
 > Status: early development. See [the spec](docs/spec.md).
 
@@ -22,7 +22,13 @@ puts `fitout` in `~/.local/bin` (set `FITOUT_INSTALL_DIR` to change that).
 ## Use
 
 ```bash
-fitout apply                      # install tools, chosen apps and runtimes
+fitout install                    # bring up what you choose (alias: apply)
+fitout install --only apps        # by id or tag, plus what they need
+fitout install --dry-run          # show the plan, change nothing
+fitout uninstall --only signal    # take a layer down (and what needs it)
+fitout uninstall                  # everything, back to how it was
+fitout status                     # chosen, up or down
+fitout log                        # history of every change
 fitout add obs-studio --name "OBS Studio" --url https://obsproject.com/download \
   --cask obs --flatpak com.obsproject.Studio
 ```

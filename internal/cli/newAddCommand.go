@@ -6,32 +6,56 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/mp-lb/fitout/internal/apply"
 	"github.com/mp-lb/fitout/internal/manifest"
 	"github.com/mp-lb/fitout/internal/paths"
 	"github.com/mp-lb/fitout/internal/selection"
 	"github.com/spf13/cobra"
 )
 
+// appEntry is how add writes an app into the manifest.
+type appEntry struct {
+	Name  string            `yaml:"name"`
+	URL   string            `yaml:"url"`
+	MacOS map[string]string `yaml:"macos,omitempty"`
+	Linux map[string]string `yaml:"linux,omitempty"`
+}
+
 func newAddCommand(manifestPath *string) *cobra.Command {
-	var app manifest.App
-	var cask, macBrew, flatpak, ref string
+	var f runFlags
+	var e appEntry
+	var cask, brew, flatpak, ref string
 	var noApply bool
 	cmd := &cobra.Command{
 		Use:   "add <id>",
-		Short: "Add an app to the manifest and install it",
+		Short: "Add an app to the manifest and bring it up",
 		Example: "  fitout add obs-studio --name \"OBS Studio\" --url https://obsproject.com/download \\\n" +
 			"    --cask obs --flatpak com.obsproject.Studio",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := args[0]
-			if cask != "" || macBrew != "" {
-				app.MacOS = &manifest.Method{Cask: cask, Brew: macBrew}
+			if cask != "" {
+				e.MacOS = map[string]string{"cask": cask}
+			} else if brew != "" {
+				e.MacOS = map[string]string{"brew": brew}
 			}
-			if flatpak != "" || ref != "" {
-				app.Linux = &manifest.Method{Flatpak: flatpak, Ref: ref}
+			if flatpak != "" {
+				e.Linux = map[string]string{"flatpak": flatpak}
+				if ref != "" {
+					e.Linux["ref"] = ref
+				}
 			}
-			if err := addToManifest(*manifestPath, id, app); err != nil {
+			data, err := os.ReadFile(*manifestPath)
+			if err != nil && !errors.Is(err, os.ErrNotExist) {
+				return err
+			}
+			updated, err := manifest.AddLayer(data, id, e)
+			if err != nil {
+				return err
+			}
+			if err := os.MkdirAll(filepath.Dir(*manifestPath), 0o755); err != nil {
+				return err
+			}
+			if err := os.WriteFile(*manifestPath, updated, 0o644); err != nil {
 				return err
 			}
 			if err := markChosen(id); err != nil {
@@ -41,41 +65,23 @@ func newAddCommand(manifestPath *string) *cobra.Command {
 			if noApply {
 				return nil
 			}
-			return apply.Run(apply.Options{
-				ManifestPath:  *manifestPath,
-				SelectionPath: paths.Selection(),
-				Only:          []string{id},
-				Interactive:   isInteractive(),
-				Out:           cmd.OutOrStdout(),
-			})
+			opts := f.options(*manifestPath, cmd.OutOrStdout())
+			opts.Only = []string{id}
+			return runInstall(opts)
 		},
 	}
+	f.add(cmd)
 	flags := cmd.Flags()
-	flags.StringVar(&app.Name, "name", "", "display name (required)")
-	flags.StringVar(&app.URL, "url", "", "download page for manual installs (required)")
+	flags.StringVar(&e.Name, "name", "", "display name (required)")
+	flags.StringVar(&e.URL, "url", "", "download page for manual installs (required)")
 	flags.StringVar(&cask, "cask", "", "macOS: Homebrew cask")
-	flags.StringVar(&macBrew, "brew", "", "macOS: Homebrew formula")
+	flags.StringVar(&brew, "brew", "", "macOS: Homebrew formula")
 	flags.StringVar(&flatpak, "flatpak", "", "Linux: Flatpak app id")
 	flags.StringVar(&ref, "ref", "", "Linux: .flatpakref URL, for apps not on Flathub")
 	flags.BoolVar(&noApply, "no-apply", false, "only edit the manifest")
 	_ = cmd.MarkFlagRequired("name")
 	_ = cmd.MarkFlagRequired("url")
 	return cmd
-}
-
-func addToManifest(path, id string, app manifest.App) error {
-	data, err := os.ReadFile(path)
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return err
-	}
-	updated, err := manifest.AddApp(data, id, app)
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
-	}
-	return os.WriteFile(path, updated, 0o644)
 }
 
 func markChosen(id string) error {

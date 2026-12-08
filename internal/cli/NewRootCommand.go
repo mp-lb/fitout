@@ -8,13 +8,24 @@ import (
 // NewRootCommand builds the fitout command tree.
 func NewRootCommand(version string) *cobra.Command {
 	root := &cobra.Command{
-		Use:          "fitout",
-		Short:        "Set up a workstation from one file",
-		Long:         "Fitout sets up a workstation from one file: apps, CLI tools and runtimes, on macOS and Linux.",
+		Use:   "fitout",
+		Short: "Set up a workstation from one file, and undo it",
+		Long: "Fitout sets up a workstation from one manifest of layers (apps, tools, runtimes,\n" +
+			"settings, custom steps), each with an up and a down. It plans first, asks once,\n" +
+			"then runs; every change is recorded so it can be undone.\n\n" +
+			"State and the log live in " + paths.StateDir() + ".",
 		Version:      version,
 		SilenceUsage: true,
 	}
 	manifestPath := root.PersistentFlags().StringP("file", "f", paths.DefaultManifest(), "manifest file (env FITOUT_FILE)")
-	root.AddCommand(newApplyCommand(manifestPath), newAddCommand(manifestPath))
+	root.AddCommand(
+		newInstallCommand(manifestPath),
+		newUninstallCommand(manifestPath),
+		newStatusCommand(manifestPath),
+		newLogCommand(),
+		newRunCommand(), newFinishCommand(),
+		newAddCommand(manifestPath),
+		newRemoveCommand(manifestPath),
+	)
 	return root
 }

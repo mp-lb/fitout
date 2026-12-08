@@ -1,7 +1,42 @@
 package manifest
 
-// Manifest declares the apps and CLI tools a workstation should have.
+import "github.com/mp-lb/fitout/internal/platform"
+
+// LayerKeys are the top-level keys that hold layers: layers, and apps from
+// 0.2 manifests (whose layers also get the tag "apps").
+var LayerKeys = []string{"layers", "apps"}
+
+// Manifest declares everything a workstation should have.
 type Manifest struct {
-	Apps  map[string]App `yaml:"apps"`
-	Tools []string       `yaml:"tools,omitempty"`
+	// Kinds maps a custom kind's name to a pinned URL or a local path.
+	Kinds map[string]string
+	// Layers in file order.
+	Layers []*Layer
+	// Junk lists disposable folders that uninstall deletes.
+	Junk []string
+	// LegacyTools is the 0.2 list form of tools: Homebrew formulae.
+	LegacyTools []string
+	// Dir is the manifest's folder, for resolving local kind paths.
+	Dir string
+}
+
+// Layer returns the layer with id, or nil.
+func (m *Manifest) Layer(id string) *Layer {
+	for _, l := range m.Layers {
+		if l.ID == id {
+			return l
+		}
+	}
+	return nil
+}
+
+// LayersFor returns the layers that apply to os, in file order.
+func (m *Manifest) LayersFor(os platform.OS) []*Layer {
+	var out []*Layer
+	for _, l := range m.Layers {
+		if l.AppliesTo(os) {
+			out = append(out, l)
+		}
+	}
+	return out
 }

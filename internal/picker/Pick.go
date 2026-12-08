@@ -2,17 +2,18 @@ package picker
 
 import "github.com/charmbracelet/huh"
 
-// Choice is one app offered in the picker.
+// Choice is one layer offered in the picker.
 type Choice struct {
-	ID    string
-	Label string
+	ID       string
+	Label    string
+	Selected bool
 }
 
-// Pick asks the user to tick apps and returns the chosen ids.
+// Pick asks the user to tick layers and returns the chosen ids.
 func Pick(title string, choices []Choice) ([]string, error) {
 	options := make([]huh.Option[string], 0, len(choices))
 	for _, c := range choices {
-		options = append(options, huh.NewOption(c.Label, c.ID))
+		options = append(options, huh.NewOption(c.Label, c.ID).Selected(c.Selected))
 	}
 	var picked []string
 	err := huh.NewMultiSelect[string]().

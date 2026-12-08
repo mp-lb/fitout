@@ -1,0 +1,200 @@
+package apply
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/mp-lb/fitout/internal/graph"
+	"github.com/mp-lb/fitout/internal/kinds"
+	"github.com/mp-lb/fitout/internal/manifest"
+	"github.com/mp-lb/fitout/internal/platform"
+	"github.com/mp-lb/fitout/internal/state"
+)
+
+// PlanInstall builds the plan for bringing layers up. It asks every question
+// it needs before returning.
+func PlanInstall(m *manifest.Manifest, os platform.OS, reg *kinds.Registry, opts Options) (*Plan, error) {
+	plan := &Plan{Verb: "install"}
+	layers := m.LayersFor(os)
+	byID := map[string]*manifest.Layer{}
+	for _, l := range layers {
+		byID[l.ID] = l
+	}
+	if os == platform.Linux && len(m.LegacyTools) > 0 {
+		plan.Notes = append(plan.Notes, "tools: is a list of Homebrew formulae, used on macOS only. On Linux, move them to mise layers (tools: { rg: { mise: ripgrep } }).")
+	}
+
+	steps, err := resolveKinds(layers, os, reg)
+	if err != nil {
+		return nil, err
+	}
+	chosen, err := choose(layers, opts, &plan.Notes)
+	if err != nil {
+		return nil, err
+	}
+
+	// What this run is about.
+	want := map[string]string{} // id -> note
+	for _, l := range layers {
+		if chosen[l.ID] && (len(opts.Only) == 0 || matches(l.ID, l.AllTags(), opts.Only)) {
+			want[l.ID] = ""
+		} else if namedByID(l.ID, opts.Only) {
+			want[l.ID] = ""
+		}
+	}
+	// Plus everything they need.
+	for changed := true; changed; {
+		changed = false
+		for id := range want {
+			for _, n := range byID[id].Needs {
+				if _, ok := byID[n]; !ok {
+					return nil, fmt.Errorf("%s needs %s, which is not used on %s", id, n, os)
+				}
+				if _, ok := want[n]; !ok {
+					want[n] = "needed by " + id
+					changed = true
+				}
+			}
+		}
+	}
+	// Minus skipped layers and everything that needs them.
+	for changed := true; changed; {
+		changed = false
+		for id := range want {
+			l := byID[id]
+			if matches(id, l.AllTags(), opts.Skip) {
+				delete(want, id)
+				changed = true
+				continue
+			}
+			for _, n := range l.Needs {
+				if _, ok := want[n]; !ok {
+					plan.Notes = append(plan.Notes, fmt.Sprintf("Skipping %s: it needs %s, which this run skips.", id, n))
+					delete(want, id)
+					changed = true
+					break
+				}
+			}
+		}
+	}
+
+	var ids []string
+	needs := map[string][]string{}
+	for _, l := range layers {
+		if _, ok := want[l.ID]; ok {
+			ids = append(ids, l.ID)
+			needs[l.ID] = l.Needs
+		}
+	}
+	order, err := graph.Sort(ids, needs, func(id string) int { return rank(byID[id], steps[id]) })
+	if err != nil {
+		return nil, err
+	}
+
+	for _, id := range order {
+		l := byID[id]
+		step, ok := steps[id]
+		if !ok {
+			plan.Manual = append(plan.Manual, l)
+			continue
+		}
+		step.Note = want[id]
+		if err := decide(step, opts); err != nil {
+			return nil, err
+		}
+		plan.Steps = append(plan.Steps, step)
+	}
+	return plan, nil
+}
+
+// resolveKinds finds every automated layer's kind and checks its parameters,
+// reporting all problems at once. Layers with no kind here are manual.
+func resolveKinds(layers []*manifest.Layer, os platform.OS, reg *kinds.Registry) (map[string]*Step, error) {
+	steps := map[string]*Step{}
+	var errs []error
+	for _, l := range layers {
+		spec := l.SpecFor(os)
+		if spec == nil {
+			continue
+		}
+		kind, params, err := reg.ForSpec(spec)
+		if err == nil {
+			params, err = kinds.CheckParams(kind, params)
+		}
+		if err == nil && !supports(kind, os) {
+			err = fmt.Errorf("kind %s does not work on %s", kind.Name(), os)
+		}
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", l.ID, err))
+			continue
+		}
+		steps[l.ID] = &Step{
+			ID: l.ID, Label: l.Label(), Section: l.Section, Tags: l.AllTags(),
+			Kind: kind, Custom: !reg.Builtin(spec.Kind), Params: params,
+			Needs: l.Needs, Cleanup: l.Cleanup, Finish: l.Finish,
+		}
+	}
+	return steps, errors.Join(errs...)
+}
+
+// decide sets a step's action from what is recorded and what is on the
+// machine, asking about updates.
+func decide(step *Step, opts Options) error {
+	rec, recorded, err := opts.Store.Load(step.ID)
+	if err != nil {
+		return err
+	}
+	ctx := &kinds.Context{Layer: step.ID, Name: step.Label, Params: step.Params,
+		State: opts.Store.LayerDir(step.ID), Meta: opts.Store.MetaDir(step.ID),
+		Shared: opts.Store.SharedDir(step.Kind.Name()), Out: opts.Out, ManifestDir: manifestDir(opts)}
+	st, err := step.Kind.Status(ctx)
+	if err != nil {
+		return err
+	}
+	switch {
+	case recorded && rec.Status == state.Partial:
+		step.Action, step.Note = ActUp, joinNote(step.Note, "finishing an interrupted run")
+	case recorded && namedByID(step.ID, opts.Reinstall):
+		step.Action = ActReinstall
+	case recorded && st.Available != "" && st.Available != st.Version:
+		step.Action, step.Note = ActSkip, fmt.Sprintf("up (%s; %s available)", st.Version, st.Available)
+		if opts.Yes || ask(opts, fmt.Sprintf("%s: update %s to %s? [Y/n] ", step.Label, st.Version, st.Available), true) {
+			step.Action, step.Note = ActUpdate, st.Version+" → "+st.Available
+		}
+	case recorded:
+		step.Action, step.Note = ActSkip, "already up"
+	case st.Present && step.Kind.Name() == "sh":
+		step.Action, step.Note = ActSkip, "check passes: already done outside Fitout"
+	case st.Present && step.Kind.Name() != "user":
+		step.Action, step.Note = ActSkip, "installed outside Fitout, so not managed"
+	default:
+		step.Action = ActUp
+	}
+	return nil
+}
+
+// rank puts manual steps first; otherwise file order decides.
+func rank(_ *manifest.Layer, s *Step) int {
+	if s == nil || s.Kind.Name() == "user" {
+		return -1
+	}
+	return 0
+}
+
+func supports(k kinds.Kind, os platform.OS) bool {
+	ps := k.Platforms()
+	if len(ps) == 0 {
+		return true
+	}
+	for _, p := range ps {
+		if p == os {
+			return true
+		}
+	}
+	return false
+}
+
+func joinNote(a, b string) string {
+	return strings.Trim(a+"; "+b, "; ")
+}

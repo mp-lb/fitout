@@ -1,85 +1,66 @@
 package apply
 
 import (
+	"github.com/mp-lb/fitout/internal/kinds"
 	"github.com/mp-lb/fitout/internal/manifest"
-	"github.com/mp-lb/fitout/internal/platform"
 )
 
-// PlannedApp is a chosen app with its method on this OS (nil means manual).
-type PlannedApp struct {
-	ID     string
-	App    manifest.App
-	Method *manifest.Method
+// Action is what a run does to one layer.
+type Action string
+
+const (
+	ActUp        Action = "up"
+	ActUpdate    Action = "update"
+	ActReinstall Action = "reinstall"
+	ActDown      Action = "down"
+	ActSkip      Action = "skip"
+)
+
+// Step is one layer in a plan.
+type Step struct {
+	ID      string
+	Label   string
+	Section string
+	Tags    []string
+	Action  Action
+	Note    string
+	Kind    kinds.Kind
+	Custom  bool
+	Params  map[string]string
+	Needs   []string
+	Cleanup []string
+	// Finish is the manifest's message for the end of the run.
+	Finish string
+	// AppData is runtime data down deletes too (only when the user said so).
+	AppData []string
 }
 
-// Plan is what one apply run will do.
+// Plan is everything one run will do, in order.
 type Plan struct {
-	Tools     []string
-	Automated []PlannedApp
-	Manual    []PlannedApp
+	Verb   string
+	Steps  []*Step
+	Manual []*manifest.Layer
+	Junk   []string
+	Notes  []string
 }
 
-// BuildPlan splits the chosen apps into automated and manual for os.
-func BuildPlan(m *manifest.Manifest, os platform.OS, ids []string, includeTools bool) Plan {
-	var plan Plan
-	if includeTools {
-		plan.Tools = m.Tools
-	}
-	for _, id := range ids {
-		app := m.Apps[id]
-		planned := PlannedApp{ID: id, App: app, Method: app.MethodFor(os)}
-		if planned.Method == nil {
-			plan.Manual = append(plan.Manual, planned)
-		} else {
-			plan.Automated = append(plan.Automated, planned)
+// Active returns the steps that change something.
+func (p *Plan) Active() []*Step {
+	var out []*Step
+	for _, s := range p.Steps {
+		if s.Action != ActSkip {
+			out = append(out, s)
 		}
 	}
-	return plan
+	return out
 }
 
-// BrewApps returns automated apps installed by Homebrew (casks, formulae).
-func (p Plan) BrewApps() []PlannedApp {
-	var apps []PlannedApp
-	for _, a := range p.Automated {
-		if a.Method.Flatpak == "" {
-			apps = append(apps, a)
+// Root reports whether any step that runs needs the admin password.
+func (p *Plan) Root() bool {
+	for _, s := range p.Active() {
+		if kinds.NeedsRoot(s.Kind, s.Params) {
+			return true
 		}
 	}
-	return apps
-}
-
-// FlatpakApps returns automated apps installed by Flatpak.
-func (p Plan) FlatpakApps() []PlannedApp {
-	var apps []PlannedApp
-	for _, a := range p.Automated {
-		if a.Method.Flatpak != "" {
-			apps = append(apps, a)
-		}
-	}
-	return apps
-}
-
-// MethodsOf returns the install methods of apps.
-func MethodsOf(apps []PlannedApp) []manifest.Method {
-	methods := make([]manifest.Method, 0, len(apps))
-	for _, a := range apps {
-		methods = append(methods, *a.Method)
-	}
-	return methods
-}
-
-// WithoutFlatpaks moves Flatpak apps to manual, for machines without flatpak.
-func (p Plan) WithoutFlatpaks() (Plan, []PlannedApp) {
-	var moved []PlannedApp
-	kept := p.Automated[:0:0]
-	for _, a := range p.Automated {
-		if a.Method.Flatpak != "" {
-			moved = append(moved, a)
-		} else {
-			kept = append(kept, a)
-		}
-	}
-	p.Automated = kept
-	p.Manual = append(p.Manual, moved...)
-	return p, moved
+	return false
 }

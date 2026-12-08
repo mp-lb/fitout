@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -11,84 +12,80 @@ import (
 )
 
 var (
-	appIDPattern   = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
-	packagePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._@/+-]*$`)
+	idPattern      = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 	unsafeURLChars = regexp.MustCompile(`["\\\s]`)
+	commitPin      = regexp.MustCompile(`/[0-9a-f]{7,40}/`)
 )
 
-// Validate checks every app and tool, returning all problems at once.
+// Validate checks the manifest's structure, returning all problems at once.
+// Each kind checks its own parameters later.
 func Validate(m *Manifest) error {
 	var errs []error
-	for _, id := range SortedAppIDs(m) {
-		errs = append(errs, validateApp(id, m.Apps[id])...)
+	seen := map[string]string{}
+	for _, l := range m.Layers {
+		where := l.ID
+		if _, ok := seen[l.ID]; ok {
+			errs = append(errs, fmt.Errorf("%s: id is used twice", where))
+		}
+		seen[l.ID] = l.Section
+		errs = append(errs, validateLayer(where, l)...)
 	}
-	for _, tool := range m.Tools {
-		if !packagePattern.MatchString(tool) {
-			errs = append(errs, fmt.Errorf("tools: invalid package name %q", tool))
+	for _, l := range m.Layers {
+		for _, n := range l.Needs {
+			if _, ok := seen[n]; !ok {
+				errs = append(errs, fmt.Errorf("%s: needs %q, which is not in the manifest", l.ID, n))
+			}
+		}
+	}
+	for name, source := range m.Kinds {
+		if err := ValidateKindSource(source); err != nil {
+			errs = append(errs, fmt.Errorf("kinds.%s: %w", name, err))
+		}
+	}
+	for _, j := range m.Junk {
+		if err := ValidateJunk(j); err != nil {
+			errs = append(errs, fmt.Errorf("junk: %w", err))
 		}
 	}
 	return errors.Join(errs...)
 }
 
-func validateApp(id string, app App) []error {
+func validateLayer(where string, l *Layer) []error {
 	var errs []error
-	if !appIDPattern.MatchString(id) {
-		errs = append(errs, fmt.Errorf("apps.%s: id must be lowercase words joined by hyphens", id))
+	if !idPattern.MatchString(l.ID) {
+		errs = append(errs, fmt.Errorf("%s: id must be lowercase words joined by hyphens", where))
 	}
-	if app.Name == "" {
-		errs = append(errs, fmt.Errorf("apps.%s: name is required", id))
-	}
-	if err := validateURL(app.URL); err != nil {
-		errs = append(errs, fmt.Errorf("apps.%s: url %w", id, err))
-	}
-	for _, p := range app.Platforms {
-		if p != platform.MacOS && p != platform.Linux {
-			errs = append(errs, fmt.Errorf("apps.%s: unknown platform %q (use macos or linux)", id, p))
+	if l.URL != "" {
+		if err := ValidateURL(l.URL); err != nil {
+			errs = append(errs, fmt.Errorf("%s: url %w", where, err))
 		}
 	}
-	errs = append(errs, validateMethod(id, platform.MacOS, app.MacOS)...)
-	errs = append(errs, validateMethod(id, platform.Linux, app.Linux)...)
-	return errs
-}
-
-func validateMethod(id string, os platform.OS, m *Method) []error {
-	if m == nil {
-		return nil
-	}
-	where := fmt.Sprintf("apps.%s.%s", id, os)
-	var errs []error
-	set := 0
-	for _, value := range []string{m.Cask, m.Brew, m.Flatpak} {
-		if value != "" {
-			set++
-			if !packagePattern.MatchString(value) {
-				errs = append(errs, fmt.Errorf("%s: invalid package name %q", where, value))
+	// With no kind for an OS it's used on, it's installed by hand: say where from.
+	if l.URL == "" {
+		for _, os := range []platform.OS{platform.Linux, platform.MacOS} {
+			if l.AppliesTo(os) && l.SpecFor(os) == nil && (l.Linux != nil || l.MacOS != nil) {
+				errs = append(errs, fmt.Errorf("%s: no kind for %s, so set url (for installing by hand) or platforms", where, os))
 			}
 		}
 	}
-	if set != 1 {
-		errs = append(errs, fmt.Errorf("%s: set exactly one of cask, brew or flatpak", where))
-	}
-	if m.Cask != "" && os != platform.MacOS {
-		errs = append(errs, fmt.Errorf("%s: cask is macOS only", where))
-	}
-	if m.Flatpak != "" && os != platform.Linux {
-		errs = append(errs, fmt.Errorf("%s: flatpak is Linux only", where))
-	}
-	if m.Ref != "" {
-		if m.Flatpak == "" {
-			errs = append(errs, fmt.Errorf("%s: ref needs flatpak", where))
+	for _, p := range l.Platforms {
+		if p != platform.MacOS && p != platform.Linux {
+			errs = append(errs, fmt.Errorf("%s: unknown platform %q (use macos or linux)", where, p))
 		}
-		if err := validateURL(m.Ref); err != nil {
-			errs = append(errs, fmt.Errorf("%s: ref %w", where, err))
-		} else if !strings.HasPrefix(m.Ref, "https://") || !strings.HasSuffix(m.Ref, ".flatpakref") {
-			errs = append(errs, fmt.Errorf("%s: ref must be an https URL ending in .flatpakref", where))
+	}
+	if l.Spec == nil && l.Linux == nil && l.MacOS == nil && l.URL == "" {
+		errs = append(errs, fmt.Errorf("%s: set a kind, or a url for installing by hand (url is required)", where))
+	}
+	for _, c := range l.Cleanup {
+		if err := ValidateJunk(c); err != nil {
+			errs = append(errs, fmt.Errorf("%s: cleanup: %w", where, err))
 		}
 	}
 	return errs
 }
 
-func validateURL(raw string) error {
+// ValidateURL checks an http(s) URL that is safe to print and pass on.
+func ValidateURL(raw string) error {
 	if raw == "" {
 		return errors.New("is required")
 	}
@@ -98,6 +95,47 @@ func validateURL(raw string) error {
 	}
 	if unsafeURLChars.MatchString(raw) {
 		return fmt.Errorf("must not contain quotes, backslashes or spaces: %q", raw)
+	}
+	return nil
+}
+
+// ValidateKindSource accepts a local path or an https URL pinned to a commit.
+func ValidateKindSource(source string) error {
+	if !strings.Contains(source, "://") {
+		if source == "" {
+			return errors.New("path is empty")
+		}
+		return nil
+	}
+	if !strings.HasPrefix(source, "https://") {
+		return fmt.Errorf("must be https: %q", source)
+	}
+	if !strings.HasSuffix(source, "/") {
+		return fmt.Errorf("must be a folder URL ending in /: %q", source)
+	}
+	if !commitPin.MatchString(source) {
+		return fmt.Errorf("must be pinned to a commit (a branch can change under you): %q", source)
+	}
+	return nil
+}
+
+// ValidateJunk refuses paths whose deletion would be a disaster.
+func ValidateJunk(path string) error {
+	if path == "" {
+		return errors.New("path is empty")
+	}
+	clean := filepath.Clean(path)
+	protected := []string{"/", "~", "/home", "/usr", "/etc", "/opt", "/var", "~/.config", "~/.local", "~/.local/share", "~/.cache"}
+	for _, p := range protected {
+		if clean == p {
+			return fmt.Errorf("refusing to delete %q", path)
+		}
+	}
+	if clean == "~/.claude" || strings.HasPrefix(clean, "~/.claude/") {
+		return fmt.Errorf("refusing %q: that is Claude Code's own config", path)
+	}
+	if !strings.HasPrefix(path, "~/") && !filepath.IsAbs(path) {
+		return fmt.Errorf("%q must start with ~/ or /", path)
 	}
 	return nil
 }

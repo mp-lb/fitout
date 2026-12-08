@@ -1,128 +1,303 @@
 # Fitout spec
 
-Status: draft for v1.
+Status: draft for v1. Replaces the 0.2 spec (apps and Homebrew tools,
+install only).
 
 ## Problem
 
-Setting up a new workstation means installing desktop apps, CLI tools and
-language runtimes from several sources. Tools exist for each part (Homebrew,
-Flatpak, mise), but nothing ties them together across macOS and Linux in one
-readable list that a person or an agent can edit.
+Setting up a workstation means installing apps, tools and runtimes from
+several sources, changing settings and running custom steps. Each step is easy
+alone. Together they become a script nobody can reverse, re-run safely or
+read: dependencies get hand-sorted into blocks, the admin password is asked at
+random points, and nothing records what changed.
 
 ## Goals
 
-- One manifest declares the apps and tools a workstation should have.
-- One command on a fresh machine installs Fitout, asks which apps you want, and
-  sets everything up.
-- Agents manage the machine through the CLI: installing something means adding
-  it to the manifest and applying it, so the manifest never drifts from reality.
-- Fitout does as little as possible itself. Package managers do the hard parts
-  (building, downloading, dependencies). Fitout owns the experience and replaces
-  thin wrappers when their defaults don't fit.
+- **One manifest** declares everything a workstation should have, readable and
+  editable by a person or an agent.
+- **Everything goes back.** Every change Fitout makes can be undone, back to
+  the machine as it was, almost byte for byte.
+- **Plan, then execute.** Every question comes first; then it runs unattended.
+- **Agents manage the machine through the CLI,** so the manifest never drifts
+  from reality, and Fitout itself tells them the rules (`fitout how-to`).
+- **Package managers do the hard parts.** Fitout owns the experience: the
+  graph, the plan, the records, the log.
 
 ## Non-goals
 
-- Downloading, unpacking or building software itself. That is a package
-  manager's job.
-- Shell choice, shell themes, dotfiles and desktop preferences. Those belong to
-  the user's own setup.
-- Fleet management for IT teams (MDM).
-- Windows, for now.
+- Fitout's core never downloads, unpacks or builds software. Kinds may (an
+  `rpm` from a GitHub release, an AppImage), but only under the rules below:
+  verified, recorded, reversible.
+- Opinions about shells, themes or dotfiles. A manifest can manage them with
+  script layers; Fitout ships no defaults.
+- Fleet management (MDM). Windows, for now.
 
-## How it works
+## The model
 
-1. Read the manifest and select entries for the current OS.
-2. On first run, ask which apps to install and save the choice per machine.
-3. Install CLI tools and Homebrew apps with `brew bundle`, from a temporary
-   Brewfile.
-4. On Linux, install Flatpak apps per user with `flatpak install --user`,
-   skipping any already installed for the user or system-wide.
-5. Run `mise install` for the global runtimes.
-6. Print links for apps with no automated method on this OS, and for any that
-   failed.
+**A layer is one thing on the machine,** with an up and a down: an app, a
+tool, a runtime, a setting, a custom step. There is one level: Pinta and
+`node` are equals.
 
-| Area | Delegated to |
-|---|---|
-| Desktop apps, macOS | Homebrew casks via `brew bundle` |
-| Desktop apps, Linux | `flatpak install --user` (Flathub, or a vendor `.flatpakref`) |
-| CLI tools | Homebrew formulae via `brew bundle` |
-| Runtimes | mise, using its own config file |
-| Anything else | A manual link |
+**A kind says how a layer goes up and down.** Fitout ships built-in kinds; a
+manifest can add custom kinds as scripts. Layers are instances of a kind with
+parameters.
 
-Why Fitout calls Flatpak itself: `brew bundle` supports Flatpak entries (from
-Homebrew 5.0.4), but always installs system-wide, which needs admin approval for
-every install, and adds bare repository URLs with signature checking turned off.
-Per-user installs need no password and keep signature checking.
+**Only `needs:` orders.** Each layer lists what it directly needs. Fitout sorts
+the graph: up in dependency order, down in reverse; a cycle is an error.
+Tags group layers for choosing and filtering, never for
+order.
+
+**One thing per layer.** Three apps installed the same way are three layers.
+Fitout batches same-kind layers into one transaction when it runs (one
+`flatpak install`, one dnf transaction) and still records and logs per layer.
 
 ## Manifest
 
 ```yaml
-apps:
+kinds:
+  github-rpm: https://raw.githubusercontent.com/me/kinds/3f9c2e1/github-rpm/
+  zsh-setup:  ./kinds/zsh                    # local path, while developing
+
+layers:
+  signal:
+    name: Signal
+    linux: { flatpak: org.signal.Signal }
+    platforms: [linux]
   obs-studio:
     name: OBS Studio
-    url: https://obsproject.com/download
     macos: { cask: obs }
     linux: { flatpak: com.obsproject.Studio }
-
-  ladybird:
-    name: Ladybird
-    url: https://ladybird.org
+  forum:
+    name: Forum
+    url: https://forumlabs.net/
     linux:
-      flatpak: org.ladybird.Ladybird
-      ref: https://flatpak.ladybird.org/ladybird.flatpakref
-
-  orbstack:
-    name: OrbStack
-    url: https://orbstack.dev/download
-    platforms: [macos]   # not offered on Linux at all
-    macos: { cask: orbstack }
-
+      kind: github-rpm
+      repo: mp-lb/releases
+      tag: forum-desktop-v*
+      asset: forum-linux-x86_64.rpm
+    cleanup: [~/.config/Forum]
+  comfyui-download:
+    kind: user
+    msg: Download the Linux AppImage from https://www.comfy.org/download
+    check: ls ~/Downloads/comfyui-desktop-*.AppImage
   comfyui:
-    name: ComfyUI
-    url: https://www.comfy.org/download
-    # No macos or linux entry: manual on both.
+    kind: appimage
+    from: ~/Downloads/comfyui-desktop-*.AppImage
+    needs: [comfyui-download]
+  mise:      { kind: mise }
+  node:      { mise: node@lts, needs: [mise], default: yes }
+  forum-cli: { npm: "@mp-lb/forum-cli", needs: [node], tags: [work] }
+  show-desktop:
+    gsettings: org.gnome.desktop.wm.keybindings show-desktop "['<Super>d']"
+  zsh: { kind: zsh-setup, needs: [mise] }
 
-tools:
-  - ripgrep        # Homebrew formula, same name on every OS
+junk:
+  - ~/scratch
 ```
 
 Rules:
 
-- Every app has a `name` and a `url`.
-- Each platform entry maps to exactly one native install command (a Brewfile
-  line or a `flatpak install`), so a user can always fall back to the package
-  manager directly.
-- `ref` installs a Flatpak from the vendor's `.flatpakref` instead of Flathub.
-- A platform with no entry means a manual install on that platform.
-- `platforms` limits an app to some operating systems. Elsewhere it is not
-  offered at all, rather than shown as a manual install.
-- Runtimes are not in this manifest. They stay in mise's global config, which is
-  already declarative.
+- **One list.** `layers:` holds every layer; keep related ones next to each
+  other (a download beside its app). A 0.2 `apps:` section is still read, and
+  its layers get the tag `apps`.
+- **Tags:** a layer's own `tags:` plus the names of its kinds, so
+  `--only flatpak` and `--only work` both work.
+- **A layer's kind:** `kind:` with flat parameters, or the shorthand
+  `<built-in kind>: <main parameter>` (`flatpak: org.signal.Signal`). The 0.2
+  format is this shorthand, so 0.2 manifests stay valid.
+- **Per OS:** `linux:` and `macos:` each hold a kind and its parameters. A
+  layer with no entry for this OS is a manual install there (its `url`);
+  `platforms:` limits a layer to some OSes so it isn't offered elsewhere.
+- **Common fields:** `name`, `url` (required when there's no kind for an OS
+  the layer is used on, so it can be installed by hand there), `needs`, `tags`, `default` (pre-ticked when first asked),
+  `cleanup` (paths down deletes if they exist).
+- **`kinds:`** maps a name to a custom kind: a URL pinned to a commit (or with
+  `sha256:`), or a local path. A branch URL is refused.
+- **`junk:`** lists disposable folders that `uninstall` deletes. Fitout refuses
+  `~` itself, `~/.claude` and anything under it.
+- The 0.2 list form of `tools:` (Homebrew formulae) is still read: each entry
+  becomes a `brew` layer on macOS. On Linux Fitout says how to move it to mise.
+
+## Kinds
+
+Built in, for v1:
+
+| Kind | Up | Down | Root |
+|---|---|---|---|
+| `flatpak` | `flatpak install --user` (Flathub, or `ref:` a vendor `.flatpakref`) | `uninstall --user`, plus the remote if Fitout added it and nothing uses it | no |
+| `cask`, `brew` | `brew install` (macOS) | `brew uninstall` | no |
+| `mise` | the mise binary, checksum-verified | removes it and its data | no |
+| `mise` tools (`mise: node@lts`) | `mise use --global` | restore the previous default, uninstall versions it added | no |
+| `npm` | `npm install --global` into a user prefix | `npm uninstall --global` | no |
+| `user` | show `msg`, wait for done; skip if `check` passes | show the optional undo message | no |
+| `sh` (inline: any layer with `up:`) | run `up`; skip if `check` passes | run the `down` recorded at up | if `root: yes` |
+| `script` | a one-off `up.sh` / `down.sh` (a custom kind used once) | | as declared |
+
+Later: `dnf` and `rpm` (with vendor repos and keys), `appimage`, `gsettings`,
+GNOME extensions, `prune`. Each OS's package manager sits behind a backend
+(Fedora dnf, Debian apt, Arch pacman, macOS Homebrew); the core never names a
+distro.
+
+A **custom kind** is a folder:
+
+```
+github-rpm/
+  kind.yaml     params, requires, root
+  up.sh
+  down.sh
+  status.sh     optional: prints "up <version>" or "down", and "available <version>"
+```
+
+```yaml
+# kind.yaml
+params:
+  repo:  { required: true }
+  tag:   { required: true }
+  asset: { required: true }
+requires: [dnf]        # commands that must exist when it runs
+root: true             # Fitout unlocks sudo before the run
+```
+
+- Fitout runs the scripts once per layer with `FITOUT_LAYER`, `FITOUT_STATE`
+  (the layer's state folder), `FITOUT_MODE` (`install`, `update`, `reinstall`)
+  and one `FITOUT_PARAM_<NAME>` per parameter.
+- Scripts never ask questions. Fitout asks everything during planning and
+  passes the answers in.
+- Every change a script makes goes through `fitout run -- <command>`, which
+  runs it and writes the log line.
+- A step only the user can take once the run is over (restart an app, log
+  out) goes through `fitout finish [--logout] <message>`. `FITOUT_MANIFEST_DIR`
+  is the manifest's folder, for files a layer refers to.
+- When a layer goes up, Fitout copies the kind's files into the layer's state
+  folder. Down always runs that copy, so it matches what was done even if the
+  kind has changed or gone.
+- `requires:` is checked just before the layer runs, not while planning: on a
+  fresh machine an earlier layer may be what installs it. A failed check names
+  what's missing ("forum-cli (npm): no node").
+
+## Running
+
+```bash
+fitout install                    # bring up everything chosen ("apply" is an alias)
+fitout install --only apps        # by id or tag; also brings up what they need
+fitout install --skip personal    # also skips what needs them
+fitout uninstall --only zsh       # zsh, after whatever needs it
+fitout install --dry-run          # show the plan, change nothing
+```
+
+1. **Plan.** Load the manifest, pick this OS's entries, and ask every
+   question:
+   - which layers (first run: all; later: only new ones), with dependencies
+     ticked automatically ("node, needed by forum-cli")
+   - update, reinstall or skip for layers already up (newer: update, default
+     yes; same version: reinstall, default no)
+   - on uninstall: whether to delete app data found since up (default no)
+   Then sort the graph and work out whether any layer needs root.
+2. **Show the plan,** with manual steps (`user` layers, apps with no method
+   here) first, so they can be done while the rest runs. Confirm once.
+3. **Execute** with no further questions. If any layer needs root, ask for
+   the admin password once at the start and keep sudo unlocked until the run
+   ends. A failed layer stops the layers that need it, not unrelated ones.
+4. **Finish.** Show each end-of-run message once, under "To finish:": from
+   `fitout finish` in kinds, and from a layer's `finish:` field when it came
+   up. If any asks for a logout, offer to log out as the very last step, since
+   it ends the session. A `user` layer is for something needed mid-run (a
+   download a later layer installs); `finish` is for after.
+
+**Flags:** `--dry-run` shows the plan and stops. `--yes` uses saved answers
+and defaults, never deletes app data, and fails at once if root is needed and
+sudo can't be unlocked without a prompt. With no terminal, anything that would
+ask stops before any change, with a message saying which flag to use.
+
+## Records and log
+
+```
+~/.local/state/fitout/
+  selection.yaml        layers chosen and declined on this machine
+  layers/<id>/          exists while the layer is up
+    kind/               copy of the custom kind that ran up
+    ...                 the kind's own records
+  log.jsonl             append-only history
+```
+
+**A layer's state folder is the contract.** Up creates it and records what it
+will change (and old values) before changing anything. Down reads it, reverses
+exactly that, and deletes the folder last. Nothing else touches it.
+
+**The log is history,** never read by logic:
+
+```json
+{"time":"2026-12-09T01:12:03+07:00","run":"r-7f3a","layer":"signal","action":"up","step":"flatpak install --user flathub org.signal.Signal","result":"ok"}
+```
+
+Built-in and custom kinds write the same lines. Dry runs and cancelled plans
+are logged as `planned` and `cancelled`. Read it with
+`fitout log [--layer ID] [--since DATE]`.
+
+## The layer contract
+
+Every kind, built-in or custom, follows these rules. `fitout how-to` explains
+each one with examples.
+
+1. **Record before changing,** so a half-finished up can be undone.
+2. **Down reverses exactly what up recorded** and touches nothing else.
+3. **All install data counts:** files a package's own scripts create, folders
+   it doesn't own, groups, alternatives, keys, caches, temp files. Runtime
+   data (what an app writes once used) is best effort, through `cleanup:` and
+   an opt-in scan.
+4. **Idempotent in every state:** up when up, down when down, and a rerun
+   after an interrupted run all do the right thing, checking the machine, not
+   the last run's progress.
+5. **Packages recorded by name;** "added" means not installed at all before,
+   so updates are covered and pre-existing packages are never removed.
+6. **Verify downloads** with the vendor's key (in a throwaway keyring) or the
+   publisher's checksum. Refuse anything unverified.
+7. **Proved by snapshot:** `fitout snapshot before`, up, down without
+   launching the app, `fitout snapshot after`; the diff must be empty.
 
 ## Commands
 
 | Command | Does |
 |---|---|
-| `fitout apply` | Make the machine match the manifest and saved choices. Asks on first run |
-| `fitout add <app>` | Add an app to the manifest and apply it |
-| `fitout remove <app>` | Remove an app from the manifest and uninstall it |
-| `fitout status` | Show declared apps and whether each is installed |
-| `fitout adopt` | Find apps installed outside Fitout and offer to record them (later) |
+| `install` (`apply`) | Bring up chosen layers |
+| `uninstall` | Take layers down, then delete `junk:` |
+| `add <id> …` | Add a layer to the manifest and bring it up |
+| `remove <id>` | Take a layer down and remove it from the manifest |
+| `status` | Every layer: chosen, up or down, version, update available |
+| `log` | The history |
+| `run -- <cmd>` | For custom kinds: run one change and log it |
+| `finish [--logout] <msg>` | For custom kinds: a message for the end of the run |
+| `snapshot NAME` | Record what layers can touch, for proving a layer |
+| `kind show NAME` | Print a custom kind's files and pin |
+| `quickstart`, `how-to`, `reference`, `skill` | Built-in docs; `skill install` writes an agent skill |
 
-v1 ships `apply` and `add`. An MCP server may wrap the CLI later; the CLI comes
-first because agents already use CLIs well.
+The manifest is `~/.config/fitout/fitout.yaml`, or `--file` / `FITOUT_FILE`.
+`fitout register PATH` makes another file the default, so `add` and `remove`
+work from any folder.
 
-## Install
+## v1 scope
 
-Fitout ships as a single Go binary per OS and CPU on GitHub Releases, installed
-with `curl … | sh`. A fresh machine needs nothing else first. Fitout runs
-Homebrew's installer when an entry needs Homebrew and it is missing. On Linux,
-Homebrew is only needed for CLI tools. Steps that need `sudo` stop and ask the
-user; Fitout never works around them.
+1. Core: layers, kinds, graph, plan, records, log; the manifest with 0.2
+   compatibility.
+2. Kinds: `flatpak` (with down), `user`, `script` and custom kinds (local and
+   URL).
+3. Commands: `install` / `uninstall` with `--only`, `--skip`, `--dry-run`,
+   `--yes`; `status`; `log`.
+4. Proof: ws-setup's script layers rebuilt as custom kinds, passing the
+   snapshot benchmark.
+5. Then: `mise`, `npm`, `cask`/`brew` with down, `snapshot`, the built-in docs,
+   `add`/`remove`, `register`.
 
 ## Open questions
 
-- Should `add` look up packages itself (Flathub, casks), or require the IDs?
-- Some apps work poorly sandboxed (for example Sublime Text reaching host tools,
-  or 1Password browser integration). Should Fitout support vendor apt/dnf
-  repositories for those, or leave them manual?
+- **Abstract dependencies:** should a kind be able to require "a layer of kind
+  X" so Fitout adds `needs:` itself, instead of a `requires:` check plus a
+  hand-written `needs:`? Start without; add it if hand-written `needs:` gets
+  tedious.
+- **Implicit backends:** should Fitout add `mise` or the Flathub remote as
+  layers on its own when something needs them (visible in the plan,
+  removable), or require them in the manifest?
+- **Batching custom kinds:** a `batch.sh` entry point taking several layers,
+  so a custom `rpm` kind can still run one dnf transaction?
+- **`add` lookups:** should `add` search Flathub and casks itself, or require
+  ids?
