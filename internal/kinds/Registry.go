@@ -2,9 +2,13 @@ package kinds
 
 import (
 	"fmt"
+	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/mp-lb/fitout/internal/manifest"
 	"github.com/mp-lb/fitout/internal/paths"
@@ -22,7 +26,7 @@ func RegistryURL() string {
 	if v := os.Getenv("FITOUT_KINDS"); v != "" {
 		return v
 	}
-	ref := "main"
+	ref := mainCommit()
 	if Version != "dev" && Version != "" {
 		ref = Version
 		if !strings.HasPrefix(ref, "v") {
@@ -30,6 +34,36 @@ func RegistryURL() string {
 		}
 	}
 	return "https://raw.githubusercontent.com/mp-lb/fitout/" + ref + "/kinds/"
+}
+
+var mainRef struct {
+	once sync.Once
+	ref  string
+}
+
+// mainCommit is main's current commit, looked up once per run, so a dev
+// build pins kinds to an exact commit (cached copies and records stay
+// exact). Falls back to "main" if GitHub can't be reached.
+func mainCommit() string {
+	mainRef.once.Do(func() {
+		mainRef.ref = "main"
+		req, err := http.NewRequest("GET", "https://api.github.com/repos/mp-lb/fitout/commits/main", nil)
+		if err != nil {
+			return
+		}
+		req.Header.Set("Accept", "application/vnd.github.sha")
+		resp, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
+		if err != nil {
+			return
+		}
+		defer resp.Body.Close()
+		body, err := io.ReadAll(io.LimitReader(resp.Body, 100))
+		sha := strings.TrimSpace(string(body))
+		if err == nil && resp.StatusCode == http.StatusOK && len(sha) == 40 {
+			mainRef.ref = sha
+		}
+	})
+	return mainRef.ref
 }
 
 // Registry finds the kind for a layer: built-in, custom from the manifest's
