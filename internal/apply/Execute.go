@@ -123,6 +123,7 @@ func up(s *Step, opts Options, runID string) error {
 			return err
 		}
 	}
+	loadLoginEnv()
 	for _, cmd := range s.Kind.Requires() {
 		if _, err := exec.LookPath(cmd); err != nil {
 			return fmt.Errorf("%s (%s): no %s", s.ID, s.Kind.Name(), cmd)
