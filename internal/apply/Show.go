@@ -24,8 +24,11 @@ func Show(p *Plan, out io.Writer) {
 	w := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
 	for _, s := range p.Steps {
 		fmt.Fprintf(w, "  %s\t%s\t%s\t%s\n", s.Action, s.ID, s.Kind.Name(), s.Note)
-		for _, c := range s.Cleanup {
-			fmt.Fprintf(w, "  \t\tdelete\t%s\n", c)
+		// Cleanup paths are deleted when the layer goes down, not before.
+		if p.Verb == "uninstall" {
+			for _, c := range s.Cleanup {
+				fmt.Fprintf(w, "  \t\tdelete\t%s\n", c)
+			}
 		}
 		for _, d := range s.AppData {
 			fmt.Fprintf(w, "  \t\tdelete\t%s (app data)\n", d)
