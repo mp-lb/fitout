@@ -1,4 +1,5 @@
-# GNOME settings in one schema. Down puts back exactly what was there.
+# GNOME settings in one schema (or "schema:/path/" for a relocatable one,
+# like a custom shortcut). Down puts back exactly what was there.
 #   set:    lines of "key value" (GVariant text, as gsettings prints it)
 #   add:    lines of "key item": add an item to a string list
 #   remove: lines of "key item": remove an item from a string list

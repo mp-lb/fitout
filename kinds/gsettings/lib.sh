@@ -12,7 +12,12 @@ record_old() {
 }
 # The key's default, read without touching the user's settings.
 default_of() { GSETTINGS_BACKEND=memory gsettings get "$schema" "$1"; }
-path=$(gsettings list-schemas --print-paths | awk -v s="$schema" '$1 == s { print $2 }')
+# A relocatable schema comes with its path, as "schema:/path/" (custom shortcuts).
+if [[ $schema == *:/* ]]; then
+  path=${schema#*:}
+else
+  path=$(gsettings list-schemas --print-paths | awk -v s="$schema" '$1 == s { print $2 }')
+fi
 
 # Whether the string list $1 (gsettings text) contains $2.
 list_has() {
