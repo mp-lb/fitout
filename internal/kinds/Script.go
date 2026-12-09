@@ -26,6 +26,10 @@ type Def struct {
 	Requires []string `yaml:"requires"`
 	// Needs are kinds this one builds on; see Kind.Needs.
 	Needs []string `yaml:"needs"`
+	// Owns lists paths the tool keeps things in (see Owns); OneWay says up is
+	// not undone (removing preinstalled apps).
+	Owns   Owns `yaml:"owns"`
+	OneWay bool `yaml:"one-way"`
 	// Files are extra files the scripts use (for example lib.sh), in the
 	// same folder: copied at up and fetched with the kind.
 	Files     []string      `yaml:"files"`
@@ -90,6 +94,8 @@ func (s *Script) Platforms() []platform.OS         { return s.Def.Platforms }
 func (s *Script) Root() bool                       { return s.Def.Root }
 func (s *Script) Requires() []string               { return s.Def.Requires }
 func (s *Script) Needs() []string                  { return s.Def.Needs }
+func (s *Script) Owns() Owns                       { return s.Def.Owns }
+func (s *Script) OneWay() bool                     { return s.Def.OneWay }
 
 // Status runs status.sh if the kind has one: it prints "up <version>" or
 // "down", and optionally "available <version>".

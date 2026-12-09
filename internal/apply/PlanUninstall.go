@@ -2,6 +2,7 @@ package apply
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -49,6 +50,18 @@ func PlanUninstall(m *manifest.Manifest, reg *kinds.Registry, opts Options) (*Pl
 			}
 		}
 	}
+	// One-way layers aren't undone: they stay up, and say how to undo by hand.
+	for _, r := range records {
+		if _, ok := targets[r.ID]; !ok {
+			continue
+		}
+		kind, err := reg.ForRecord(r.Kind, r.Custom, opts.Store.MetaDir(r.ID))
+		if err != nil || !kinds.IsOneWay(kind) {
+			continue
+		}
+		delete(targets, r.ID)
+		plan.Notes = append(plan.Notes, oneWayNote(r.ID, opts))
+	}
 	// Whatever a layer staying up needs stays up too.
 	for changed := true; changed; {
 		changed = false
@@ -78,6 +91,7 @@ func PlanUninstall(m *manifest.Manifest, reg *kinds.Registry, opts Options) (*Pl
 	if err != nil {
 		return nil, err
 	}
+	found := map[*Step][]string{}
 	for i := len(order) - 1; i >= 0; i-- {
 		r := byID[order[i]]
 		kind, err := reg.ForRecord(r.Kind, r.Custom, opts.Store.MetaDir(r.ID))
@@ -91,9 +105,10 @@ func PlanUninstall(m *manifest.Manifest, reg *kinds.Registry, opts Options) (*Pl
 				step.Cleanup = append(step.Cleanup, p)
 			}
 		}
-		step.AppData = offerAppData(r, step, opts)
+		found[step] = appDataFound(r, step, kind, opts)
 		plan.Steps = append(plan.Steps, step)
 	}
+	askAppData(plan, found, opts)
 
 	if m != nil && len(opts.Only) == 0 && len(opts.Skip) == 0 {
 		for _, j := range m.Junk {
@@ -105,32 +120,88 @@ func PlanUninstall(m *manifest.Manifest, reg *kinds.Registry, opts Options) (*Pl
 	return plan, nil
 }
 
-// offerAppData finds runtime data that appeared since the layer went up and
-// asks whether to delete it too. Never with --yes; default no.
-func offerAppData(r *state.Record, step *Step, opts Options) []string {
-	words := append([]string{r.ID}, strings.Fields(r.Name)...)
+// appDataFound lists runtime data that appeared since the layer went up and
+// that down leaves: the kind's new data paths (see kinds.Owns), and new
+// entries in the usual app-data folders named after the layer's id or
+// package. Display names aren't used: their words ("System", "the") match
+// unrelated folders.
+func appDataFound(r *state.Record, step *Step, kind kinds.Kind, opts Options) []string {
+	words := []string{r.ID}
 	for _, key := range []string{"id", "package", "tool"} {
 		if v := r.Params[key]; v != "" {
 			words = append(words, v[strings.LastIndexAny(v, "./@:")+1:])
 		}
 	}
-	found := appdata.New(filepath.Join(opts.Store.MetaDir(r.ID), "app-data-before.txt"), words)
+	own := kinds.OwnsOf(kind, r.Params)
+	data, _ := newOwned(own.Data, opts, r.ID)
+	// A kind that declares owned paths has said where its data lives; the
+	// name scan is only the fallback for kinds that don't (it also finds files
+	// the kind's own down removes).
+	var found []string
+	if len(own.Safe)+len(own.Data) == 0 {
+		found = appdata.New(filepath.Join(opts.Store.MetaDir(r.ID), "app-data-before.txt"), words)
+	}
+	found = append(minusList(found, data), data...)
 	found = minusList(found, step.Cleanup)
-	if len(found) == 0 {
-		return nil
+	return minusList(found, own.Safe)
+}
+
+// askAppData asks once, for the whole run, whether to delete the runtime
+// data down leaves. Never with --yes; default no.
+func askAppData(plan *Plan, found map[*Step][]string, opts Options) {
+	var any bool
+	for _, st := range plan.Steps {
+		if len(found[st]) > 0 {
+			any = true
+		}
+	}
+	if !any {
+		return
 	}
 	if opts.Yes || opts.DryRun || !opts.Interactive {
-		step.Note = joinNote(step.Note, fmt.Sprintf("app data kept: %s", strings.Join(found, ", ")))
-		return nil
+		for _, st := range plan.Steps {
+			if f := found[st]; len(f) > 0 {
+				st.Note = joinNote(st.Note, fmt.Sprintf("app data kept: %s", strings.Join(tildeAll(f), ", ")))
+			}
+		}
+		return
 	}
-	fmt.Fprintf(opts.Out, "%s: app data created since it went up:\n", step.Label)
-	for _, f := range found {
-		fmt.Fprintf(opts.Out, "  %s\n", f)
+	width := 0
+	for _, st := range plan.Steps {
+		if len(found[st]) > 0 && len(st.ID) > width {
+			width = len(st.ID)
+		}
 	}
-	if ask(opts, "Delete it too? [y/N] ", false) {
-		return found
+	fmt.Fprintln(opts.Out, "Uninstall keeps files these apps made while installed (history, settings, logins):")
+	for _, st := range plan.Steps {
+		for _, f := range found[st] {
+			fmt.Fprintf(opts.Out, "  %-*s  %s\n", width, st.ID, paths.Tilde(f))
+		}
 	}
-	return nil
+	if !ask(opts, "Delete these too? [y/N] ", false) {
+		return
+	}
+	for _, st := range plan.Steps {
+		st.AppData = found[st]
+	}
+}
+
+// oneWayNote says a one-way layer stays, with the kind's undo hint if up
+// wrote one (undo.txt in the layer's state folder).
+func oneWayNote(id string, opts Options) string {
+	note := fmt.Sprintf("Leaving %s: it's one-way, so uninstall doesn't undo it.", id)
+	if hint, err := os.ReadFile(filepath.Join(opts.Store.LayerDir(id), "undo.txt")); err == nil && len(strings.TrimSpace(string(hint))) > 0 {
+		note += " To undo it by hand: " + strings.TrimSpace(string(hint))
+	}
+	return note
+}
+
+func tildeAll(list []string) []string {
+	out := make([]string, len(list))
+	for i, p := range list {
+		out[i] = paths.Tilde(p)
+	}
+	return out
 }
 
 func label(r *state.Record) string {

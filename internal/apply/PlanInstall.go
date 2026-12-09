@@ -103,6 +103,9 @@ func PlanInstall(m *manifest.Manifest, os platform.OS, reg *kinds.Registry, opts
 		if err := decide(step, opts); err != nil {
 			return nil, err
 		}
+		if step.Action == ActUp && kinds.IsOneWay(step.Kind) {
+			plan.Notes = append(plan.Notes, fmt.Sprintf("%s is one-way: uninstall won't undo it.", id))
+		}
 		plan.Steps = append(plan.Steps, step)
 	}
 	return plan, nil

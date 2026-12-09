@@ -123,6 +123,9 @@ func up(s *Step, opts Options, runID string) error {
 			return err
 		}
 	}
+	if err := recordOwned(s, opts); err != nil {
+		return err
+	}
 	loadLoginEnv()
 	for _, cmd := range s.Kind.Requires() {
 		if _, err := exec.LookPath(cmd); err != nil {
@@ -149,6 +152,9 @@ func up(s *Step, opts Options, runID string) error {
 func down(s *Step, opts Options, runID string) error {
 	r := runner(opts, runID, s.ID, "down")
 	err := s.Kind.Down(context(s, opts, r, ""))
+	if err == nil {
+		err = removeSafe(s, opts, r)
+	}
 	if err == nil {
 		for _, p := range append(append([]string{}, s.Cleanup...), s.AppData...) {
 			e := removeAll(p)
