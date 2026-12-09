@@ -74,6 +74,11 @@ func Fetch(rawURL, want, cache string) (string, error) {
 	if got := hex.EncodeToString(h.Sum(nil)); want != "" && got != want {
 		return "", fmt.Errorf("%s: checksum mismatch (got %s, want %s)", rawURL, got, want)
 	}
+	// Readable by all, like a normal download: a shared cache is read by
+	// other users (root's dnf, a VM).
+	if err := os.Chmod(tmp.Name(), 0o644); err != nil {
+		return "", err
+	}
 	if err := os.Rename(tmp.Name(), file); err != nil {
 		return "", err
 	}
