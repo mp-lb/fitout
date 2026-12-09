@@ -31,6 +31,9 @@ type Step struct {
 	Cleanup []string
 	// Owns is the layer's own owned paths (the kind adds its).
 	Owns kinds.Owns
+	// Safe lists the owned safe paths down will delete (new since up),
+	// worked out when planning an uninstall, for showing.
+	Safe []string
 	// Finish is the manifest's message for the end of the run.
 	Finish string
 	// AppData is runtime data down deletes too (only when the user said so).

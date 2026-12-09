@@ -2,6 +2,7 @@ package apply
 
 import (
 	"fmt"
+	"github.com/mp-lb/fitout/internal/paths"
 	"io"
 	"text/tabwriter"
 )
@@ -28,6 +29,9 @@ func Show(p *Plan, out io.Writer) {
 		if p.Verb == "uninstall" {
 			for _, c := range s.Cleanup {
 				fmt.Fprintf(w, "  \t\tdelete\t%s\n", c)
+			}
+			for _, c := range s.Safe {
+				fmt.Fprintf(w, "  \t\tdelete\t%s (made since up)\n", paths.Tilde(c))
 			}
 		}
 		for _, d := range s.AppData {

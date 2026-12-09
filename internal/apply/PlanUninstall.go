@@ -105,6 +105,7 @@ func PlanUninstall(m *manifest.Manifest, reg *kinds.Registry, opts Options) (*Pl
 				step.Cleanup = append(step.Cleanup, p)
 			}
 		}
+		step.Safe, _ = newOwned(kinds.OwnsOf(kind, r.Params, r.Owns).Safe, opts, r.ID)
 		found[step] = appDataFound(r, step, kind, opts)
 		plan.Steps = append(plan.Steps, step)
 	}
