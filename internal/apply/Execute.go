@@ -55,7 +55,8 @@ func Execute(p *Plan, opts Options, runID string) error {
 	defer showFinish(finish, opts)
 	blocked := map[string]string{}
 	var failed []string
-	for _, s := range p.Active() {
+	active := p.Active()
+	for i, s := range active {
 		if why, ok := blocked[s.ID]; ok {
 			fmt.Fprintf(opts.Out, "\n%s: not run, %s\n", s.ID, why)
 			continue
@@ -67,7 +68,8 @@ func Execute(p *Plan, opts Options, runID string) error {
 				continue
 			}
 		}
-		fmt.Fprintf(opts.Out, "\n==> %s %s\n", s.Action, s.ID)
+		fmt.Fprintf(opts.Out, "\n==> %s %s  [%d/%d]\n", s.Action, s.ID, i+1, len(active))
+		started := time.Now()
 		var err error
 		if p.Verb == "install" {
 			err = up(s, opts, runID)
@@ -77,8 +79,12 @@ func Execute(p *Plan, opts Options, runID string) error {
 		if err == nil && p.Verb == "install" && s.Finish != "" {
 			_ = AddFinish(finish, false, s.Finish)
 		}
+		took := time.Since(started).Round(time.Second)
+		if err == nil && took >= 10*time.Second {
+			fmt.Fprintf(opts.Out, "    %s done in %s\n", s.ID, took)
+		}
 		if err != nil {
-			fmt.Fprintf(opts.Out, "%s: failed: %v\n", s.ID, err)
+			fmt.Fprintf(opts.Out, "%s: failed after %s: %v\n", s.ID, took, err)
 			failed = append(failed, s.ID)
 			if p.Verb == "uninstall" {
 				blockNeeds(s, p, blocked)
