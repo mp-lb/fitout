@@ -99,7 +99,7 @@ func PlanUninstall(m *manifest.Manifest, reg *kinds.Registry, opts Options) (*Pl
 			return nil, fmt.Errorf("%s: %w", r.ID, err)
 		}
 		step := &Step{ID: r.ID, Label: label(r), Section: r.Section, Tags: r.Tags, Action: ActDown,
-			Note: targets[r.ID], Kind: kind, Custom: r.Custom, Params: r.Params, Needs: r.Needs}
+			Note: targets[r.ID], Kind: kind, Custom: r.Custom, Params: r.Params, Needs: r.Needs, Owns: r.Owns}
 		for _, c := range r.Cleanup {
 			if p := paths.Expand(c); exists(p) {
 				step.Cleanup = append(step.Cleanup, p)
@@ -132,7 +132,7 @@ func appDataFound(r *state.Record, step *Step, kind kinds.Kind, opts Options) []
 			words = append(words, v[strings.LastIndexAny(v, "./@:")+1:])
 		}
 	}
-	own := kinds.OwnsOf(kind, r.Params)
+	own := kinds.OwnsOf(kind, r.Params, r.Owns)
 	data, _ := newOwned(own.Data, opts, r.ID)
 	// A kind that declares owned paths has said where its data lives; the
 	// name scan is only the fallback for kinds that don't (it also finds files

@@ -81,6 +81,11 @@ func validateLayer(where string, l *Layer) []error {
 			errs = append(errs, fmt.Errorf("%s: cleanup: %w", where, err))
 		}
 	}
+	for _, c := range append(append([]string{}, l.Owns.Safe...), l.Owns.Data...) {
+		if err := ValidateJunk(c); err != nil {
+			errs = append(errs, fmt.Errorf("%s: owns: %w", where, err))
+		}
+	}
 	return errs
 }
 

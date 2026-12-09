@@ -13,6 +13,7 @@ type Layer struct {
 	Needs     []string
 	Tags      []string
 	Cleanup   []string
+	Owns      Owns
 	Default   bool
 	// Finish is shown at the end of a run that brought the layer up, for
 	// what only the user can do then ("restart Firefox").

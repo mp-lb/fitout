@@ -264,9 +264,6 @@ each one with examples.
 
 ## What down removes
 
-(Planned; `owns` and `one-way` are not built yet. Kinds today list such
-paths by hand in their scripts.)
-
 Down can't promise to remove everything an app ever wrote: apps write where
 they like, more over time, and some of it is yours. So the promise comes in
 tiers, and Fitout provides the primitives; how thorough a kind is stays its
@@ -280,15 +277,33 @@ author's choice.
 | Undeclared | Anything else the app writes | Left alone |
 | One-way | Steps whose undo costs more than it's worth (removing preinstalled apps) | Not undone. Fitout says so in the plan before install; uninstall skips the step and prints how to undo it by hand. |
 
-A kind declares the owned paths in `kind.yaml`; Fitout's core records which
-existed at up and does the deleting, read-only trees included:
+A kind declares owned paths in `kind.yaml`, and a layer in the manifest (for
+generic kinds like `mise-tool`, where the paths depend on the tool); the two
+lists add up. A path may use `{param}` for a layer parameter. Fitout's core
+records which existed before the first up, and on down deletes the `safe`
+ones that are new, read-only trees included:
 
 ```yaml
+# kind.yaml
 owns:
   safe: [~/.cache/mise, ~/.local/share/mise/installs]
   data: [~/.config/mise]
 one-way: false
+
+# fitout.yaml
+gh:
+  kind: mise-tool
+  tool: gh
+  owns:
+    safe: [~/.cache/gh, ~/.local/state/gh]
+    data: [~/.config/gh]
 ```
+
+A one-way kind's up may write `undo.txt` in its state folder: a command or
+sentence saying how to undo it by hand, which uninstall prints. The data
+question comes once per uninstall, listing each layer's new `data` paths;
+for kinds that declare no owned paths, it falls back to new entries in the
+usual app-data folders named after the layer's id or package.
 
 Two rules keep down reliable. **It's rerunnable:** "already gone" is
 success, so an interrupted uninstall is finished by running it again.

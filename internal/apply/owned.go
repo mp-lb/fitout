@@ -22,7 +22,7 @@ func recordOwned(s *Step, opts Options) error {
 	if exists(file) {
 		return nil
 	}
-	own := kinds.OwnsOf(s.Kind, s.Params)
+	own := kinds.OwnsOf(s.Kind, s.Params, s.Owns)
 	var lines []string
 	for _, p := range append(append([]string{}, own.Safe...), own.Data...) {
 		if exists(p) {
@@ -53,7 +53,7 @@ func newOwned(list []string, opts Options, id string) (out []string, ok bool) {
 
 // removeSafe deletes the layer's safe owned paths that appeared since up.
 func removeSafe(s *Step, opts Options, r *journal.Runner) error {
-	found, _ := newOwned(kinds.OwnsOf(s.Kind, s.Params).Safe, opts, s.ID)
+	found, _ := newOwned(kinds.OwnsOf(s.Kind, s.Params, s.Owns).Safe, opts, s.ID)
 	var first error
 	for _, p := range found {
 		e := removeAll(p)

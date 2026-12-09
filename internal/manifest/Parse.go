@@ -125,6 +125,8 @@ func parseLayer(node *yaml.Node) (*Layer, error) {
 			err = value.Decode(&l.Tags)
 		case "cleanup":
 			err = value.Decode(&l.Cleanup)
+		case "owns":
+			err = value.Decode(&l.Owns)
 		case "default":
 			err = value.Decode(&l.Default)
 		case "finish":

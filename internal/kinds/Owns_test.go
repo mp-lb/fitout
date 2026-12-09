@@ -13,7 +13,7 @@ func TestOwnsOfExpandsParamsAndHome(t *testing.T) {
 		Safe: []string{"~/.cache/{tool}", "/var/lib/{missing}"},
 		Data: []string{"~/.config/x"},
 	}}}
-	got := OwnsOf(k, map[string]string{"tool": "go"})
+	got := OwnsOf(k, map[string]string{"tool": "go"}, Owns{})
 	want := Owns{
 		Safe: []string{filepath.Join(paths.Home(), ".cache/go")},
 		Data: []string{filepath.Join(paths.Home(), ".config/x")},

@@ -144,7 +144,7 @@ func resolveKinds(layers []*manifest.Layer, os platform.OS, reg *kinds.Registry)
 		steps[l.ID] = &Step{
 			ID: l.ID, Label: l.Label(), Section: l.Section, Tags: l.AllTags(),
 			Kind: kind, Custom: !reg.Builtin(spec.Kind), Params: params,
-			Needs: l.Needs, Cleanup: l.Cleanup, Finish: l.Finish,
+			Needs: l.Needs, Cleanup: l.Cleanup, Owns: l.Owns, Finish: l.Finish,
 		}
 	}
 	return steps, errors.Join(errs...)

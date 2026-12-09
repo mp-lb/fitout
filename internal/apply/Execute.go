@@ -113,7 +113,7 @@ func up(s *Step, opts Options, runID string) error {
 	// Record before changing anything, so a half-finished up can go down.
 	rec.Name, rec.Section, rec.Tags = s.Label, s.Section, s.Tags
 	rec.Kind, rec.Custom, rec.Params = s.Kind.Name(), s.Custom, s.Params
-	rec.Needs, rec.Cleanup, rec.Status = s.Needs, s.Cleanup, state.Partial
+	rec.Needs, rec.Cleanup, rec.Owns, rec.Status = s.Needs, s.Cleanup, s.Owns, state.Partial
 	if err := opts.Store.Save(rec); err != nil {
 		return err
 	}

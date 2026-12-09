@@ -1,6 +1,10 @@
 package state
 
-import "time"
+import (
+	"time"
+
+	"github.com/mp-lb/fitout/internal/manifest"
+)
 
 // Record is what Fitout keeps about a layer while it is up. Down reads it,
 // not the manifest, so a layer removed from the manifest can still go down.
@@ -14,6 +18,7 @@ type Record struct {
 	Params  map[string]string `yaml:"params,omitempty"`
 	Needs   []string          `yaml:"needs,omitempty"`
 	Cleanup []string          `yaml:"cleanup,omitempty"`
+	Owns    manifest.Owns     `yaml:"owns,omitempty"`
 	// Status is "partial" from the first change until up finishes, then "up".
 	Status string    `yaml:"status"`
 	Since  time.Time `yaml:"since"`
