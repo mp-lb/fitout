@@ -134,7 +134,7 @@ Built in, for v1:
 | `mise` | the mise binary, checksum-verified | removes it and its data | no |
 | `mise` tools (`mise: node@lts`) | `mise use --global` | restore the previous default, uninstall versions it added | no |
 | `npm` | `npm install --global` into a user prefix | `npm uninstall --global` | no |
-| `user` | show `msg`, wait for done; skip if `check` passes | show the optional undo message | no |
+| `user` | show `msg`, wait for done; skip if `check` passes. With no `needs` it runs first; with `needs` it keeps its manifest position, so a login placed last ends the run | show the optional undo message | no |
 | `sh` (inline: any layer with `up:`) | run `up`; skip if `check` passes | run the `down` recorded at up | if `root: yes` |
 | `script` | a one-off `up.sh` / `down.sh` (a custom kind used once) | | as declared |
 

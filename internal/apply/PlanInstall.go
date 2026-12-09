@@ -213,8 +213,12 @@ func decide(step *Step, opts Options) error {
 }
 
 // rank puts manual steps first; otherwise file order decides.
+// rank puts manual steps that need nothing (a download) first, so they're
+// done before the unattended run. A user step that needs other layers (a login
+// with a CLI installed earlier) keeps its place in the manifest, so putting it
+// last makes it the end of the run.
 func rank(_ *manifest.Layer, s *Step) int {
-	if s == nil || s.Kind.Name() == "user" {
+	if s == nil || (s.Kind.Name() == "user" && len(s.Needs) == 0) {
 		return -1
 	}
 	return 0
