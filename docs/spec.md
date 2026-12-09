@@ -249,8 +249,8 @@ each one with examples.
 2. **Down reverses exactly what up recorded** and touches nothing else.
 3. **All install data counts:** files a package's own scripts create, folders
    it doesn't own, groups, alternatives, keys, caches, temp files. Runtime
-   data (what an app writes once used) is best effort, through `cleanup:` and
-   an opt-in scan.
+   data (what an app writes once used) is declared in `owns` (see "What down
+   removes").
 4. **Idempotent in every state:** up when up, down when down, and a rerun
    after an interrupted run all do the right thing, checking the machine, not
    the last run's progress.
@@ -259,7 +259,72 @@ each one with examples.
 6. **Verify downloads** with the vendor's key (in a throwaway keyring) or the
    publisher's checksum. Refuse anything unverified.
 7. **Proved by snapshot:** `fitout snapshot before`, up, down without
-   launching the app, `fitout snapshot after`; the diff must be empty.
+   launching the app, `fitout snapshot after`; the diff must be empty apart
+   from `data` paths and undeclared runtime files.
+
+## What down removes
+
+(Planned; `owns` and `one-way` are not built yet. Kinds today list such
+paths by hand in their scripts.)
+
+Down can't promise to remove everything an app ever wrote: apps write where
+they like, more over time, and some of it is yours. So the promise comes in
+tiers, and Fitout provides the primitives; how thorough a kind is stays its
+author's choice.
+
+| Tier | What | Down |
+|---|---|---|
+| Recorded | Everything the step changes itself: files, packages, settings (with old values), services, groups, repos, keys | Reversed exactly. Guaranteed. |
+| Owned, `safe` | Paths the tool makes that it can make again: caches, downloaded versions, build output | Deleted if they didn't exist before up |
+| Owned, `data` | Paths that may hold something you made or configured: history, settings changed in the app, logins, projects | Never deleted automatically; offered in one question at the end of an uninstall (default no) |
+| Undeclared | Anything else the app writes | Left alone |
+| One-way | Steps whose undo costs more than it's worth (removing preinstalled apps) | Not undone. Fitout says so in the plan before install; uninstall skips the step and prints how to undo it by hand. |
+
+A kind declares the owned paths in `kind.yaml`; Fitout's core records which
+existed at up and does the deleting, read-only trees included:
+
+```yaml
+owns:
+  safe: [~/.cache/mise, ~/.local/share/mise/installs]
+  data: [~/.config/mise]
+one-way: false
+```
+
+Two rules keep down reliable. **It's rerunnable:** "already gone" is
+success, so an interrupted uninstall is finished by running it again.
+**Downs run in reverse order of needs:** a tool goes down before what it
+needs, and if a step fails, what it needs stays up.
+
+### Finding the owned paths
+
+Two sources, used together:
+
+1. **Conventions: known without running anything.** Where tools of this sort
+   keep things by rule or habit, derived from the tool's name and docs:
+   - the XDG folders: `~/.config/<name>`, `~/.cache/<name>`,
+     `~/.local/share/<name>`, `~/.local/state/<name>`;
+   - a dot-folder or dot-file in home: `~/.<name>`, `~/.<name>rc`;
+   - system places: `/etc/<name>`, `/opt/<name>`, `/var/lib/<name>`,
+     `/usr/local/<name>`;
+   - the platform's own: `~/.var/app/<id>` for a Flatpak,
+     `~/Library/Application Support/<name>` and `~/Library/Caches/<name>` on
+     macOS;
+   - where the tool says, asked directly: `go env GOCACHE GOMODCACHE`,
+     `npm config get cache`, `mise doctor`, and the environment variables its
+     docs name (`MISE_DATA_DIR`, `CARGO_HOME`).
+2. **Discovery: found by watching it.** Take a wide snapshot, bring the step
+   up, use the tool the normal way (install a version, run a command, open
+   the app), bring it down, snapshot again. The wide snapshot lists every
+   path whose name matches the tool (case ignored, anywhere on the system)
+   plus a deep listing of where setups write (`/etc`, `/opt`, `/usr/local`,
+   `/var/lib`, home's config, data, state and cache folders). What's still
+   there after down is a candidate, wherever it lives and whatever it's
+   called: discovery finds what conventions miss (a dependency like `runc`, a
+   folder like `/etc/cni`, a tool's telemetry under someone else's name).
+
+Then label each candidate: `safe` if the tool can make it again, `data` if
+it could hold something you made or configured; when unsure, `data`. Prove
+it: after down, the wide snapshot's diff is empty apart from `data` paths.
 
 ## Commands
 
