@@ -88,7 +88,7 @@ func Execute(p *Plan, opts Options, runID string) error {
 	if len(p.Junk) > 0 && len(failed) == 0 {
 		r := runner(opts, runID, "junk", "delete")
 		for _, j := range p.Junk {
-			err := os.RemoveAll(j)
+			err := removeAll(j)
 			r.Log("rm -rf "+journal.Quote([]string{j}), err)
 		}
 	}
@@ -151,7 +151,7 @@ func down(s *Step, opts Options, runID string) error {
 	err := s.Kind.Down(context(s, opts, r, ""))
 	if err == nil {
 		for _, p := range append(append([]string{}, s.Cleanup...), s.AppData...) {
-			e := os.RemoveAll(p)
+			e := removeAll(p)
 			r.Log("rm -rf "+journal.Quote([]string{p}), e)
 			if e != nil && err == nil {
 				err = e
