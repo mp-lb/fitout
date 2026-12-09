@@ -21,7 +21,7 @@ each layer's record is kept, so down can reverse what up did.
 After the first `install -f`, Fitout remembers the manifest, so later
 commands need no `-f`. `--dry-run` shows a plan and changes nothing. `--yes`
 asks nothing (saved answers and defaults). `--verbose` prints every line of
-every step.
+every step. Set `FITOUT_CACHE` to a folder to keep downloads between runs.
 
 ## Where things are
 

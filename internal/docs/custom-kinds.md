@@ -41,6 +41,8 @@ Fitout runs them with:
 | `FITOUT_PARAM_<NAME>` | each parameter, upper case, `-` as `_` |
 
 - Change things through `fitout run -- <command>`, which runs it and logs it.
+- Download with `fitout fetch <url> [--sha256 <sum>]`, which prints the path
+  of a local copy (see below).
 - `fitout finish "<message>"` shows a message at the end of the run;
   `fitout finish --restart` asks for a restart.
 - Scripts never ask questions.
@@ -50,3 +52,10 @@ Fitout runs them with:
 A layer's down undoes its up from what up recorded in `FITOUT_STATE`: write
 down what exists before changing it. Down may run again after stopping
 halfway, so "already gone" counts as done.
+
+## Downloads
+
+`fitout fetch` keeps each file in `FITOUT_CACHE`, keyed by its sha256 (and
+checked) or, without `--sha256`, by its URL. During a run `FITOUT_CACHE` is a
+temporary folder deleted at the end. Set it yourself to keep the files:
+later runs, and other machines that share the folder, download nothing again.

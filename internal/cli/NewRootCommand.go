@@ -26,7 +26,7 @@ func NewRootCommand(version string) *cobra.Command {
 		newStatusCommand(manifestPath),
 		newLogCommand(),
 		newDocsCommand(),
-		newRunCommand(), newFinishCommand(),
+		newRunCommand(), newFinishCommand(), newFetchCommand(),
 		newAddCommand(manifestPath),
 		newRemoveCommand(manifestPath),
 	)

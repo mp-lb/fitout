@@ -9,9 +9,7 @@ if [ -n "$github" ]; then
   IFS=$'\t' read -r version url sha256 < <(latest_asset) || true
   [ -n "${url:-}" ] || { echo "$pkg: no release in $github matches $tag_pattern / $asset_pattern" >&2; exit 1; }
   [ -n "$sha256" ] || { echo "$pkg: GitHub publishes no checksum for $url; refusing" >&2; exit 1; }
-  file="$tmp/$(basename "$url")"
-  curl -fsSL "$url" -o "$file"
-  [ "$(sha256sum "$file" | cut -d ' ' -f 1)" = "$sha256" ] || { echo "$pkg: checksum MISMATCH for $url" >&2; exit 1; }
+  file=$(fitout fetch --sha256 "$sha256" "$url")
   echo "$pkg $version: checksum matches GitHub's."
 else
   IFS=$'\t' read -r version file < <(find_download) || true

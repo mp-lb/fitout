@@ -2,5 +2,5 @@
 # PATH for every login (environment.d), and optionally trusted folders.
 params:
   trusted: {}   # space-separated folders whose mise.toml files need no prompt
-requires: [curl, python3, sha256sum]
+requires: [curl, python3]
 platforms: [linux]

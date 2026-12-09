@@ -16,12 +16,9 @@ import json, sys
 r = json.load(sys.stdin)
 a = next(a for a in r["assets"] if a["name"] == "mise-%s-linux-x64" % r["tag_name"])
 print(r["tag_name"], a["browser_download_url"], a["digest"].removeprefix("sha256:"))')
-  tmp=$(mktemp)
-  trap 'rm -f "$tmp"' EXIT
-  curl -fsSL -o "$tmp" "$url"
-  [ "$(sha256sum < "$tmp" | cut -d ' ' -f 1)" = "$sha" ] || { echo "mise $tag: checksum does not match GitHub's" >&2; exit 1; }
+  file=$(fitout fetch --sha256 "$sha" "$url")
   mkdir -p "$(dirname "$bin")"
-  fitout run -- install -m 755 "$tmp" "$bin"
+  fitout run -- install -m 755 "$file" "$bin"
   echo "mise $tag (sha256 checked)."
 fi
 

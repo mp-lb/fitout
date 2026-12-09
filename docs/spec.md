@@ -389,6 +389,7 @@ it: after down, the wide snapshot's diff is empty apart from `data` paths.
 | `status` | Every layer: chosen, up or down, version, update available |
 | `log` | The history |
 | `run -- <cmd>` | For custom kinds: run one change and log it |
+| `fetch URL [--sha256 SUM]` | For custom kinds: download once into `FITOUT_CACHE` (a temporary folder per run unless set) and print the local path |
 | `finish [--restart] [msg]` | For custom kinds: a message for the end of the run, or a restart request |
 | `snapshot NAME` | Record what layers can touch, for proving a layer |
 | `kind show NAME` | Print a custom kind's files and pin |

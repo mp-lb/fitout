@@ -52,6 +52,16 @@ func Execute(p *Plan, opts Options, runID string) error {
 		}
 		defer stop()
 	}
+	// Downloads made with fitout fetch: kept where FITOUT_CACHE says, else in
+	// a folder for this run only.
+	if os.Getenv("FITOUT_CACHE") == "" {
+		dir, err := os.MkdirTemp("", "fitout-cache-")
+		if err != nil {
+			return err
+		}
+		os.Setenv("FITOUT_CACHE", dir)
+		defer func() { os.Unsetenv("FITOUT_CACHE"); os.RemoveAll(dir) }()
+	}
 	finish := finishPath(opts, runID)
 	blocked := map[string]string{}
 	var failed []string
