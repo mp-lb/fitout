@@ -19,7 +19,7 @@ func NewRootCommand(version string) *cobra.Command {
 		Version:      version,
 		SilenceUsage: true,
 	}
-	manifestPath := root.PersistentFlags().StringP("file", "f", paths.DefaultManifest(), "manifest file (env FITOUT_FILE)")
+	manifestPath := root.PersistentFlags().StringP("file", "f", paths.DefaultManifest(), "manifest file (env FITOUT_FILE; default: the one last installed from)")
 	root.AddCommand(
 		newInstallCommand(manifestPath),
 		newUninstallCommand(manifestPath),

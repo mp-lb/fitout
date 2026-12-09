@@ -385,9 +385,10 @@ it: after down, the wide snapshot's diff is empty apart from `data` paths.
 | `kind show NAME` | Print a custom kind's files and pin |
 | `quickstart`, `how-to`, `reference`, `skill` | Built-in docs; `skill install` writes an agent skill |
 
-The manifest is `~/.config/fitout/fitout.yaml`, or `--file` / `FITOUT_FILE`.
-`fitout register PATH` makes another file the default, so `add` and `remove`
-work from any folder.
+The manifest is `--file` / `FITOUT_FILE`, else the one this machine last
+installed from (Fitout remembers it in its state folder, `manifest-path`),
+else `~/.config/fitout/fitout.yaml`. So after the first `fitout install -f
+PATH`, every command works from any folder with no `--file`.
 
 ## v1 scope
 
@@ -400,7 +401,7 @@ work from any folder.
 4. Proof: ws-setup's script layers rebuilt as custom kinds, passing the
    snapshot benchmark.
 5. Then: `mise`, `npm`, `cask`/`brew` with down, `snapshot`, the built-in docs,
-   `add`/`remove`, `register`.
+   `add`/`remove`.
 
 ## Open questions
 

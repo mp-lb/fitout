@@ -5,6 +5,7 @@ import (
 	"github.com/mp-lb/fitout/internal/journal"
 	"github.com/mp-lb/fitout/internal/kinds"
 	"github.com/mp-lb/fitout/internal/manifest"
+	"github.com/mp-lb/fitout/internal/paths"
 	"github.com/mp-lb/fitout/internal/platform"
 	"github.com/spf13/cobra"
 )
@@ -38,6 +39,11 @@ func runInstall(opts apply.Options) error {
 	m, err := manifest.Load(opts.ManifestPath)
 	if err != nil {
 		return err
+	}
+	if !opts.DryRun {
+		if err := paths.RememberManifest(opts.ManifestPath); err != nil {
+			return err
+		}
 	}
 	os, err := platform.Current()
 	if err != nil {

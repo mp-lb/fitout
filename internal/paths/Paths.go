@@ -3,15 +3,43 @@ package paths
 import (
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // DefaultManifest is where the manifest lives unless --file or FITOUT_FILE
 // says otherwise.
+// DefaultManifest is FITOUT_FILE, else the manifest this machine last
+// installed from, else ~/.config/fitout/fitout.yaml.
 func DefaultManifest() string {
 	if env := os.Getenv("FITOUT_FILE"); env != "" {
 		return env
 	}
+	if data, err := os.ReadFile(RememberedManifest()); err == nil {
+		if p := strings.TrimSpace(string(data)); p != "" {
+			if _, err := os.Stat(p); err == nil {
+				return p
+			}
+		}
+	}
 	return filepath.Join(xdgDir("XDG_CONFIG_HOME", ".config"), "fitout", "fitout.yaml")
+}
+
+// RememberedManifest holds the path of the manifest this machine last
+// installed from, so later commands need no --file.
+func RememberedManifest() string {
+	return filepath.Join(StateDir(), "manifest-path")
+}
+
+// RememberManifest saves path as this machine's manifest.
+func RememberManifest(path string) error {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(StateDir(), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(RememberedManifest(), []byte(abs+"\n"), 0o644)
 }
 
 // StateDir holds this machine's choices, layer records and the log.
