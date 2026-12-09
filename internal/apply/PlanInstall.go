@@ -3,11 +3,13 @@ package apply
 import (
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/mp-lb/fitout/internal/graph"
 	"github.com/mp-lb/fitout/internal/kinds"
 	"github.com/mp-lb/fitout/internal/manifest"
+	"github.com/mp-lb/fitout/internal/paths"
 	"github.com/mp-lb/fitout/internal/platform"
 	"github.com/mp-lb/fitout/internal/state"
 )
@@ -92,6 +94,10 @@ func PlanInstall(m *manifest.Manifest, os platform.OS, reg *kinds.Registry, opts
 		return nil, err
 	}
 
+	answers, err := loadInputs(opts.InputsPath)
+	if err != nil {
+		return nil, err
+	}
 	for _, id := range order {
 		l := byID[id]
 		step, ok := steps[id]
@@ -101,6 +107,9 @@ func PlanInstall(m *manifest.Manifest, os platform.OS, reg *kinds.Registry, opts
 		}
 		step.Note = want[id]
 		if err := decide(step, opts); err != nil {
+			return nil, err
+		}
+		if err := replaceIfChanged(step, reg, fillInputs(step.Params, m.Inputs, answers), opts); err != nil {
 			return nil, err
 		}
 		if step.Action == ActUp && kinds.IsOneWay(step.Kind) {
@@ -242,4 +251,65 @@ func supports(k kinds.Kind, os platform.OS) bool {
 
 func joinNote(a, b string) string {
 	return strings.Trim(a+"; "+b, "; ")
+}
+
+// replaceIfChanged plans a layer that's up for replacing when the manifest
+// changed it since: its kind, or a parameter (inputs filled with saved
+// answers). Down runs from the record, so the old version is undone exactly
+// before the new one comes up. A one-way layer can't go down, so it's run
+// again instead.
+func replaceIfChanged(step *Step, reg *kinds.Registry, params map[string]string, opts Options) error {
+	// A manual step's parameters are its message and check: editing them
+	// shouldn't ask again.
+	if (step.Action != ActSkip && step.Action != ActUpdate) || step.Kind.Name() == "user" {
+		return nil
+	}
+	rec, recorded, err := opts.Store.Load(step.ID)
+	if err != nil || !recorded || rec.Status != state.Up {
+		return err
+	}
+	what := changes(rec, step, params)
+	if what == "" {
+		return nil
+	}
+	note := "changed in the manifest: " + what
+	if kinds.IsOneWay(step.Kind) {
+		step.Action, step.Note = ActUpdate, note
+		return nil
+	}
+	kind, err := reg.ForRecord(rec.Kind, rec.Custom, opts.Store.MetaDir(rec.ID))
+	if err != nil {
+		return fmt.Errorf("%s: %w", rec.ID, err)
+	}
+	old := &Step{ID: rec.ID, Label: label(rec), Section: rec.Section, Tags: rec.Tags, Action: ActDown,
+		Kind: kind, Custom: rec.Custom, Params: rec.Params, Needs: rec.Needs, Owns: rec.Owns}
+	for _, c := range rec.Cleanup {
+		if p := paths.Expand(c); exists(p) {
+			old.Cleanup = append(old.Cleanup, p)
+		}
+	}
+	old.Safe, _ = newOwned(kinds.OwnsOf(kind, rec.Params, rec.Owns).Safe, opts, rec.ID)
+	step.Action, step.Note, step.Old = ActReplace, note, old
+	return nil
+}
+
+// changes names what differs between a record and the manifest's layer, or
+// is "" when nothing does.
+func changes(rec *state.Record, step *Step, params map[string]string) string {
+	if rec.Kind != step.Kind.Name() || rec.Custom != step.Custom {
+		return "kind " + rec.Kind + " → " + step.Kind.Name()
+	}
+	var keys []string
+	for k, v := range params {
+		if rec.Params[k] != v {
+			keys = append(keys, k)
+		}
+	}
+	for k := range rec.Params {
+		if _, ok := params[k]; !ok {
+			keys = append(keys, k)
+		}
+	}
+	sort.Strings(keys)
+	return strings.Join(keys, ", ")
 }

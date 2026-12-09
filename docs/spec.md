@@ -225,6 +225,10 @@ fitout install --dry-run          # show the plan, change nothing
      declined, so a left-out app doesn't go unnoticed
    - update, reinstall or skip for layers already up (newer: update, default
      yes; same version: reinstall, default no)
+   - replace for a layer already up whose kind or parameters changed in the
+     manifest since (inputs filled with saved answers): down from its record,
+     then up as the manifest now says. A one-way layer is run again instead;
+     a manual (`user`) layer isn't replaced for an edited message.
    - on uninstall: whether to delete app data found since up (default no)
    Then sort the graph and work out whether any layer needs root.
 2. **Show the plan,** with manual steps (`user` layers, apps with no method

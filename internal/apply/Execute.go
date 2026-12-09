@@ -80,7 +80,11 @@ func Execute(p *Plan, opts Options, runID string) error {
 		})
 		started := time.Now()
 		var err error
-		if p.Verb == "install" {
+		if s.Action == ActReplace {
+			if err = down(s.Old, stepOpts, runID); err == nil {
+				err = up(s, stepOpts, runID)
+			}
+		} else if p.Verb == "install" {
 			err = up(s, stepOpts, runID)
 		} else {
 			err = down(s, stepOpts, runID)

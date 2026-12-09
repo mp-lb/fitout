@@ -56,6 +56,11 @@ layers use, before changing anything, and saves the answers in
 with no `needs` runs first (a download to do by hand); one with `needs` keeps
 its place.
 
+## Changing a layer
+
+Edit a layer that's up and the next `install` replaces it: down as it was
+recorded, then up as the manifest now says.
+
 ## Choices
 
 The first time Fitout sees a layer it asks whether you want it, and saves the

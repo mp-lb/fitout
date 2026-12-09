@@ -12,8 +12,11 @@ const (
 	ActUp        Action = "up"
 	ActUpdate    Action = "update"
 	ActReinstall Action = "reinstall"
-	ActDown      Action = "down"
-	ActSkip      Action = "skip"
+	// ActReplace takes a layer down as recorded, then up as the manifest
+	// now says: its parameters or kind changed since it came up.
+	ActReplace Action = "replace"
+	ActDown    Action = "down"
+	ActSkip    Action = "skip"
 )
 
 // Step is one layer in a plan.
@@ -40,6 +43,8 @@ type Step struct {
 	Restart bool
 	// AppData is runtime data down deletes too (only when the user said so).
 	AppData []string
+	// Old is the layer as recorded, taken down first when replacing.
+	Old *Step
 }
 
 // Plan is everything one run will do, in order.
