@@ -127,7 +127,7 @@ Rules:
     device-name: { ask: Device name }
     git-email:   { ask: Email for git commits }
   layers:
-    device-name: { kind: hostname, name: "{device-name}" }
+    device-name: { kind: hostname, hostname: "{device-name}" }
   ```
 - **`restart: true`** ends every run that changed something, once it
   succeeds, by offering to restart the computer (default yes; with `--yes`
