@@ -229,7 +229,12 @@ fitout install --dry-run          # show the plan, change nothing
    Then sort the graph and work out whether any layer needs root.
 2. **Show the plan,** with manual steps (`user` layers, apps with no method
    here) first, so they can be done while the rest runs. Confirm once.
-3. **Execute** with no further questions. If any layer needs root, ask for
+3. **Execute** with no further questions. In a terminal, the running step's
+   header stays pinned with a timer and its last few output lines in a dim
+   colour; each finished step collapses to one line (`✓ up voxtype  [3/15]
+   12s`), and a failed one keeps its last lines and the error. Each step's
+   full output is saved in the state folder's `last-run/`. `--verbose`, or no
+   terminal, prints every line. Manual steps always print plainly. If any layer needs root, ask for
    the admin password once at the start and keep sudo unlocked until the run
    ends. A failed layer stops the layers that need it, not unrelated ones.
 4. **Finish.** Show each end-of-run message once, under "To finish:": from

@@ -31,6 +31,10 @@ type Options struct {
 	Reinstall []string
 	// Interactive allows questions (a terminal is attached).
 	Interactive bool
-	Out         io.Writer
-	In          *bufio.Reader
+	// Verbose prints every line of every step instead of the live view.
+	Verbose bool
+	// Width is the terminal's width, 0 when not a terminal.
+	Width int
+	Out   io.Writer
+	In    *bufio.Reader
 }

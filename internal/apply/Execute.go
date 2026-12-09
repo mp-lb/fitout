@@ -12,6 +12,7 @@ import (
 	"github.com/mp-lb/fitout/internal/appdata"
 	"github.com/mp-lb/fitout/internal/journal"
 	"github.com/mp-lb/fitout/internal/kinds"
+	"github.com/mp-lb/fitout/internal/progress"
 	"github.com/mp-lb/fitout/internal/state"
 )
 
@@ -55,36 +56,40 @@ func Execute(p *Plan, opts Options, runID string) error {
 	blocked := map[string]string{}
 	var failed []string
 	defer func() { showFinish(finish, opts, p.Restart, len(failed) == 0) }()
+	rep := reporter(opts)
+	logs := filepath.Join(opts.Store.Root, "last-run")
+	_ = os.RemoveAll(logs)
 	active := p.Active()
 	for i, s := range active {
 		if why, ok := blocked[s.ID]; ok {
-			fmt.Fprintf(opts.Out, "\n%s: not run, %s\n", s.ID, why)
+			rep.Note(fmt.Sprintf("%s: not run, %s", s.ID, why))
 			continue
 		}
 		if p.Verb == "install" {
 			if why := blockedBy(s, blocked, failed); why != "" {
 				blocked[s.ID] = why
-				fmt.Fprintf(opts.Out, "\n%s: not run, %s\n", s.ID, why)
+				rep.Note(fmt.Sprintf("%s: not run, %s", s.ID, why))
 				continue
 			}
 		}
-		fmt.Fprintf(opts.Out, "\n==> %s %s  [%d/%d]\n", s.Action, s.ID, i+1, len(active))
+		stepOpts := opts
+		stepOpts.Out = rep.Start(progress.Step{
+			ID: s.ID, Action: string(s.Action), N: i + 1, Total: len(active),
+			Interactive: s.Kind.Name() == "user",
+			LogPath:     filepath.Join(logs, s.ID+".log"),
+		})
 		started := time.Now()
 		var err error
 		if p.Verb == "install" {
-			err = up(s, opts, runID)
+			err = up(s, stepOpts, runID)
 		} else {
-			err = down(s, opts, runID)
+			err = down(s, stepOpts, runID)
 		}
 		if err == nil && p.Verb == "install" && (s.Finish != "" || s.Restart) {
 			_ = AddFinish(finish, s.Restart, s.Finish)
 		}
-		took := time.Since(started).Round(time.Second)
-		if err == nil && took >= 10*time.Second {
-			fmt.Fprintf(opts.Out, "    %s done in %s\n", s.ID, took)
-		}
+		rep.Done(err, time.Since(started))
 		if err != nil {
-			fmt.Fprintf(opts.Out, "%s: failed after %s: %v\n", s.ID, took, err)
 			failed = append(failed, s.ID)
 			if p.Verb == "uninstall" {
 				blockNeeds(s, p, blocked)
@@ -246,4 +251,13 @@ func logPlan(p *Plan, opts Options, runID, result string) {
 	for _, s := range p.Active() {
 		_ = journal.Append(opts.LogPath, journal.Entry{Run: runID, Layer: s.ID, Action: string(s.Action), Step: "layer " + string(s.Action), Result: result})
 	}
+}
+
+// reporter picks how steps are shown: the live view in a terminal, every
+// line otherwise (pipes, CI) or with --verbose.
+func reporter(opts Options) progress.Reporter {
+	if opts.Interactive && !opts.Verbose && opts.Width > 0 && os.Getenv("TERM") != "dumb" {
+		return &progress.Live{Out: opts.Out, Width: opts.Width}
+	}
+	return &progress.Plain{Out: opts.Out}
 }

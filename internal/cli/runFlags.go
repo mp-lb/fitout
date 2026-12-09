@@ -13,13 +13,14 @@ import (
 
 // runFlags are the flags install and uninstall share.
 type runFlags struct {
-	yes, dryRun bool
-	only, skip  []string
+	yes, dryRun, verbose bool
+	only, skip           []string
 }
 
 func (f *runFlags) add(cmd *cobra.Command) {
 	cmd.Flags().BoolVarP(&f.yes, "yes", "y", false, "don't ask: use saved answers and defaults, never delete app data")
 	cmd.Flags().BoolVar(&f.dryRun, "dry-run", false, "show the plan and change nothing")
+	cmd.Flags().BoolVar(&f.verbose, "verbose", false, "print every line of every step")
 	cmd.Flags().StringSliceVar(&f.only, "only", nil, "only these layers (ids or tags), plus what they need")
 	cmd.Flags().StringSliceVar(&f.skip, "skip", nil, "skip these layers (ids or tags), and what needs them")
 }
@@ -36,6 +37,8 @@ func (f *runFlags) options(manifestPath string, out io.Writer) apply.Options {
 		Only:          f.only,
 		Skip:          f.skip,
 		Interactive:   isInteractive(),
+		Verbose:       f.verbose,
+		Width:         termWidth(),
 		Out:           out,
 		In:            bufio.NewReader(os.Stdin),
 	}
