@@ -18,6 +18,8 @@ type Layer struct {
 	// Finish is shown at the end of a run that brought the layer up, for
 	// what only the user can do then ("restart Firefox").
 	Finish string
+	// Restart asks for a restart at the end of a run that brought the layer up.
+	Restart bool
 	// Spec applies on every OS unless Linux or MacOS overrides it.
 	Spec  *Spec
 	Linux *Spec

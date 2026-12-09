@@ -36,6 +36,8 @@ type Step struct {
 	Safe []string
 	// Finish is the manifest's message for the end of the run.
 	Finish string
+	// Restart: the layer asks for a restart once it's up.
+	Restart bool
 	// AppData is runtime data down deletes too (only when the user said so).
 	AppData []string
 }

@@ -110,7 +110,7 @@ Rules:
   `platforms:` limits a layer to some OSes so it isn't offered elsewhere.
 - **Common fields:** `name`, `url` (required when there's no kind for an OS
   the layer is used on, so it can be installed by hand there), `needs`, `tags`, `default` (pre-ticked when first asked; only with a good reason),
-  `cleanup` (paths down deletes if they exist).
+  `cleanup` (paths down deletes if they exist), `restart` (needs a restart once up).
 - **`kinds:`** maps a name to a custom kind: a URL pinned to a commit (or with
   `sha256:`), or a local path. A branch URL is refused.
 - **`inputs:`** are values that belong to the person or machine, not the
@@ -129,11 +129,12 @@ Rules:
   layers:
     device-name: { kind: hostname, hostname: "{device-name}" }
   ```
-- **`restart: true`** ends every run that changed something, once it
-  succeeds, by offering to restart the computer (default yes; with `--yes`
-  or no terminal it only says to). It's a manifest-wide switch, not a
-  layer: a restart in the middle of a run makes no sense. It replaces the
-  logout offer.
+- **Restarts:** a step that needs a restart says so, and a successful run
+  ends by offering one (default yes; with `--yes` or no terminal it only
+  says to). A kind calls `fitout finish --restart` when it changed something
+  that needs it (a PATH change, a new login shell); a layer can say
+  `restart: true`. A run where no such step ran doesn't offer one. A
+  top-level `restart: true` offers it after every run (rarely wanted).
 - **`junk:`** lists disposable folders that `uninstall` deletes. Fitout refuses
   `~` itself, `~/.claude` and anything under it.
 - The 0.2 list form of `tools:` (Homebrew formulae) is still read: each entry
@@ -186,8 +187,9 @@ root: true             # Fitout unlocks sudo before the run
   passes the answers in.
 - Every change a script makes goes through `fitout run -- <command>`, which
   runs it and writes the log line.
-- A step only the user can take once the run is over (restart an app, log
-  out) goes through `fitout finish [--logout] <message>`. `FITOUT_MANIFEST_DIR`
+- A step only the user can take once the run is over (restart an app) goes
+  through `fitout finish [--restart] <message>`; `--restart` when the step
+  needs a restart of the computer. `FITOUT_MANIFEST_DIR`
   is the manifest's folder, for files a layer refers to.
 - When a layer goes up, Fitout copies the kind's files into the layer's state
   folder. Down always runs that copy, so it matches what was done even if the
@@ -232,9 +234,8 @@ fitout install --dry-run          # show the plan, change nothing
    ends. A failed layer stops the layers that need it, not unrelated ones.
 4. **Finish.** Show each end-of-run message once, under "To finish:": from
    `fitout finish` in kinds, and from a layer's `finish:` field when it came
-   up. If the manifest has `restart: true` and the run succeeded, offer to
-   restart as the very last step; otherwise, if any message asks for a
-   logout, offer that. Both end the session. A `user` layer is for something needed mid-run (a
+   up. If the run succeeded and a step that ran asked for a restart, offer
+   to restart as the very last step, since it ends the session. A `user` layer is for something needed mid-run (a
    download a later layer installs); `finish` is for after.
 
 **Flags:** `--dry-run` shows the plan and stops. `--yes` uses saved answers
@@ -379,7 +380,7 @@ it: after down, the wide snapshot's diff is empty apart from `data` paths.
 | `status` | Every layer: chosen, up or down, version, update available |
 | `log` | The history |
 | `run -- <cmd>` | For custom kinds: run one change and log it |
-| `finish [--logout] <msg>` | For custom kinds: a message for the end of the run |
+| `finish [--restart] [msg]` | For custom kinds: a message for the end of the run, or a restart request |
 | `snapshot NAME` | Record what layers can touch, for proving a layer |
 | `kind show NAME` | Print a custom kind's files and pin |
 | `quickstart`, `how-to`, `reference`, `skill` | Built-in docs; `skill install` writes an agent skill |

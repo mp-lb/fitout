@@ -137,6 +137,8 @@ func parseLayer(node *yaml.Node) (*Layer, error) {
 			err = value.Decode(&l.Default)
 		case "finish":
 			err = value.Decode(&l.Finish)
+		case "restart":
+			err = value.Decode(&l.Restart)
 		case "linux":
 			l.Linux, err = parseSpecNode(value)
 		case "macos":

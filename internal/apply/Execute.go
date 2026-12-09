@@ -54,7 +54,7 @@ func Execute(p *Plan, opts Options, runID string) error {
 	finish := finishPath(opts, runID)
 	blocked := map[string]string{}
 	var failed []string
-	defer func() { showFinish(finish, opts, p.Restart && len(failed) == 0) }()
+	defer func() { showFinish(finish, opts, p.Restart, len(failed) == 0) }()
 	active := p.Active()
 	for i, s := range active {
 		if why, ok := blocked[s.ID]; ok {
@@ -76,8 +76,8 @@ func Execute(p *Plan, opts Options, runID string) error {
 		} else {
 			err = down(s, opts, runID)
 		}
-		if err == nil && p.Verb == "install" && s.Finish != "" {
-			_ = AddFinish(finish, false, s.Finish)
+		if err == nil && p.Verb == "install" && (s.Finish != "" || s.Restart) {
+			_ = AddFinish(finish, s.Restart, s.Finish)
 		}
 		took := time.Since(started).Round(time.Second)
 		if err == nil && took >= 10*time.Second {

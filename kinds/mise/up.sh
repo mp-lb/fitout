@@ -35,4 +35,4 @@ fi
 for dir in ${FITOUT_PARAM_TRUSTED:-}; do
   fitout run -- "$bin" settings add trusted_config_paths "${dir/#\~/$HOME}"
 done
-fitout finish --logout "Restart so the mise tools are on PATH everywhere (a logout may not be enough)."
+fitout finish --restart "Restart so the mise tools are on PATH everywhere."

@@ -58,7 +58,7 @@ layers:
     url: https://forumlabs.net/
     linux: { kind: github-rpm, repo: mp-lb/releases, asset: forum.rpm }
     cleanup: [~/.config/Forum]
-  mise: { kind: mise }
+  mise: { kind: mise, restart: true }
   node: { mise: node@lts, needs: [mise], default: yes, tags: [work] }
   download:
     kind: user
@@ -81,6 +81,9 @@ func TestParseReadsLayers(t *testing.T) {
 	}
 	if !m.Restart {
 		t.Fatal("restart: true not read")
+	}
+	if !m.Layer("mise").Restart {
+		t.Fatal("layer restart: true not read")
 	}
 	node := m.Layer("node")
 	if node.Spec.Kind != "mise-tool" || node.Spec.Params["tool"] != "node@lts" || !node.Default {
