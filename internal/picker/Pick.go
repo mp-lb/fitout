@@ -18,7 +18,7 @@ func Pick(title string, choices []Choice) ([]string, error) {
 	var picked []string
 	err := huh.NewMultiSelect[string]().
 		Title(title).
-		Description("Space to tick, enter to confirm.").
+		Description("Space ticks one, ctrl+a ticks or unticks all, / filters, enter confirms.").
 		Options(options...).
 		Value(&picked).
 		Run()

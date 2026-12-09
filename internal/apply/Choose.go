@@ -10,13 +10,24 @@ import (
 )
 
 // choose works out which layers this machine wants. It asks about layers it
-// has never seen (only those the run is about) and saves the answers.
+// has never seen (only those the run is about) and saves the answers. A
+// layer named by id in --only counts as chosen. Manual steps that another
+// layer needs (a download, a login) are never asked about: the layer that
+// needs them brings them in.
 func choose(layers []*manifest.Layer, opts Options, notes *[]string) (map[string]bool, error) {
-	ids := make([]string, len(layers))
 	byID := map[string]*manifest.Layer{}
-	for i, l := range layers {
-		ids[i] = l.ID
+	needed := map[string]bool{}
+	for _, l := range layers {
 		byID[l.ID] = l
+		for _, n := range l.Needs {
+			needed[n] = true
+		}
+	}
+	var ids []string
+	for _, l := range layers {
+		if !(needed[l.ID] && isUserStep(l)) {
+			ids = append(ids, l.ID)
+		}
 	}
 	saved, _, err := selection.Load(opts.SelectionPath)
 	if err != nil {
@@ -29,8 +40,23 @@ func choose(layers []*manifest.Layer, opts Options, notes *[]string) (map[string
 		saved.Record(ids, ids)
 		return toSet(ids), saveUnlessDry(saved, opts)
 	}
+	var named []string
+	for _, id := range ids {
+		if namedByID(id, opts.Only) {
+			named = append(named, id)
+		}
+	}
+	if len(named) > 0 {
+		saved.Record(named, named)
+		if err := saveUnlessDry(saved, opts); err != nil {
+			return nil, err
+		}
+	}
 	chosenList, unseenAll := selection.Resolve(ids, saved)
 	chosen := toSet(chosenList)
+	if len(opts.Only) == 0 {
+		noteDeclined(ids, chosen, unseenAll, notes)
+	}
 
 	var unseen []string
 	for _, id := range unseenAll {
@@ -61,7 +87,7 @@ func choose(layers []*manifest.Layer, opts Options, notes *[]string) (map[string
 		l := byID[id]
 		choices = append(choices, picker.Choice{ID: id, Label: l.Label(), Selected: l.Default})
 	}
-	picked, err := picker.Pick("Which of these do you want on this machine?", choices)
+	picked, err := picker.Pick(fmt.Sprintf("Which of these %d do you want on this machine?", len(choices)), choices)
 	if err != nil {
 		return nil, err
 	}
@@ -73,6 +99,26 @@ func choose(layers []*manifest.Layer, opts Options, notes *[]string) (map[string
 		chosen[id] = true
 	}
 	return chosen, nil
+}
+
+// noteDeclined names the layers this machine said no to, so a left-out app
+// doesn't go unnoticed.
+func noteDeclined(ids []string, chosen map[string]bool, unseen []string, notes *[]string) {
+	skip := toSet(unseen)
+	var declined []string
+	for _, id := range ids {
+		if !chosen[id] && !skip[id] {
+			declined = append(declined, id)
+		}
+	}
+	if len(declined) > 0 {
+		*notes = append(*notes, fmt.Sprintf("Declined on this machine: %s. To add one: fitout install --only <id>.", strings.Join(declined, ", ")))
+	}
+}
+
+func isUserStep(l *manifest.Layer) bool {
+	spec := l.Spec
+	return spec != nil && spec.Kind == "user"
 }
 
 func saveUnlessDry(s *selection.Selection, opts Options) error {

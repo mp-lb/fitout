@@ -109,7 +109,7 @@ Rules:
   layer with no entry for this OS is a manual install there (its `url`);
   `platforms:` limits a layer to some OSes so it isn't offered elsewhere.
 - **Common fields:** `name`, `url` (required when there's no kind for an OS
-  the layer is used on, so it can be installed by hand there), `needs`, `tags`, `default` (pre-ticked when first asked),
+  the layer is used on, so it can be installed by hand there), `needs`, `tags`, `default` (pre-ticked when first asked; only with a good reason),
   `cleanup` (paths down deletes if they exist).
 - **`kinds:`** maps a name to a custom kind: a URL pinned to a commit (or with
   `sha256:`), or a local path. A branch URL is refused.
@@ -199,7 +199,12 @@ fitout install --dry-run          # show the plan, change nothing
 1. **Plan.** Load the manifest, pick this OS's entries, and ask every
    question:
    - which layers (first run: all; later: only new ones), with dependencies
-     ticked automatically ("node, needed by forum-cli")
+     ticked automatically ("node, needed by forum-cli"). Space ticks one,
+     ctrl+a ticks or unticks all, / filters. Only `default: yes` layers start
+     ticked. A `user` step that another layer needs (a download, a login) is
+     never asked about: what needs it brings it in. A layer named by id in
+     `--only` counts as chosen. The plan names the layers this machine
+     declined, so a left-out app doesn't go unnoticed
    - update, reinstall or skip for layers already up (newer: update, default
      yes; same version: reinstall, default no)
    - on uninstall: whether to delete app data found since up (default no)
