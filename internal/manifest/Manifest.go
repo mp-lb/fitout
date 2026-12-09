@@ -12,6 +12,9 @@ type Manifest struct {
 	Kinds map[string]string
 	// Layers in file order.
 	Layers []*Layer
+	// Inputs are values asked once per machine and used in layers' parameters
+	// as {id}, in file order.
+	Inputs []Input
 	// Restart ends every run that changed something by offering to restart.
 	Restart bool
 	// Junk lists disposable folders that uninstall deletes.

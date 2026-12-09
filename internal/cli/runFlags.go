@@ -28,6 +28,7 @@ func (f *runFlags) options(manifestPath string, out io.Writer) apply.Options {
 	return apply.Options{
 		ManifestPath:  manifestPath,
 		SelectionPath: paths.Selection(),
+		InputsPath:    paths.Inputs(),
 		LogPath:       paths.Log(),
 		Store:         state.Store{Root: paths.StateDir()},
 		Yes:           f.yes,

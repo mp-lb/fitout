@@ -67,12 +67,17 @@ layers:
   gh-login: { up: gh auth login, down: gh auth logout, check: gh auth status }
 junk: [~/scratch]
 restart: true
+inputs:
+  git-email: { ask: Email for git commits, default: me@example.com }
 `
 
 func TestParseReadsLayers(t *testing.T) {
 	m, err := Parse([]byte(v1Manifest))
 	if err != nil {
 		t.Fatalf("parse: %v", err)
+	}
+	if len(m.Inputs) != 1 || m.Inputs[0].ID != "git-email" || m.Inputs[0].Default != "me@example.com" {
+		t.Fatalf("inputs: %+v", m.Inputs)
 	}
 	if !m.Restart {
 		t.Fatal("restart: true not read")

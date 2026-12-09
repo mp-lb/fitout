@@ -18,6 +18,7 @@ Each folder is a custom kind: `kind.yaml`, `up.sh`, `down.sh`, optional
 | `system-file` | the same, for system paths (sudo) |
 | `gsettings` | GNOME settings; down restores the old values |
 | `git-config` | global git settings |
+| `hostname` | the device name (hostnamectl); down restores the old one |
 | `mise` | mise itself |
 | `mise-tool` | one tool or runtime via mise (`mise:` shorthand) |
 | `npm-prefix` | one global npm prefix for every Node version |

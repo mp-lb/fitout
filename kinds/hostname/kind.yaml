@@ -1,0 +1,7 @@
+# The device name (static hostname), set with hostnamectl. Down puts back the
+# old name, or clears it if there wasn't one.
+params:
+  name: { required: true }
+requires: [hostnamectl]
+root: true
+platforms: [linux]

@@ -113,6 +113,22 @@ Rules:
   `cleanup` (paths down deletes if they exist).
 - **`kinds:`** maps a name to a custom kind: a URL pinned to a commit (or with
   `sha256:`), or a local path. A branch URL is refused.
+- **`inputs:`** are values that belong to the person or machine, not the
+  manifest: a device name, the name and email for git commits. Each has
+  `ask:` (the question) and an optional `default:`. A layer uses one in any
+  parameter as `{id}`. Fitout asks for the inputs the run's layers use, with
+  the other questions before anything changes, and saves the answers per
+  machine (`~/.local/state/fitout/inputs.yaml`), so it asks once. `--yes`
+  uses saved answers and stops if one is missing. To change an answer, edit
+  that file.
+
+  ```yaml
+  inputs:
+    device-name: { ask: Device name }
+    git-email:   { ask: Email for git commits }
+  layers:
+    device-name: { kind: hostname, name: "{device-name}" }
+  ```
 - **`restart: true`** ends every run that changed something, once it
   succeeds, by offering to restart the computer (default yes; with `--yes`
   or no terminal it only says to). It's a manifest-wide switch, not a

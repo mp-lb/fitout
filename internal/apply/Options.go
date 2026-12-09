@@ -13,8 +13,10 @@ import (
 type Options struct {
 	ManifestPath  string
 	SelectionPath string
-	LogPath       string
-	Store         state.Store
+	// InputsPath holds this machine's answers to the manifest's inputs.
+	InputsPath string
+	LogPath    string
+	Store      state.Store
 	// All chooses every layer without asking.
 	All bool
 	// Reselect asks about every layer again, not just new ones.

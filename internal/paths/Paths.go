@@ -23,6 +23,11 @@ func StateDir() string {
 }
 
 // Selection is where this machine's choices are saved.
+// Inputs is where this machine's answers to the manifest's inputs are kept.
+func Inputs() string {
+	return filepath.Join(StateDir(), "inputs.yaml")
+}
+
 func Selection() string {
 	return filepath.Join(StateDir(), "selection.yaml")
 }

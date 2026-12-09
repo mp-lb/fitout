@@ -108,6 +108,9 @@ func PlanInstall(m *manifest.Manifest, os platform.OS, reg *kinds.Registry, opts
 		}
 		plan.Steps = append(plan.Steps, step)
 	}
+	if err := resolveInputs(plan, m.Inputs, opts); err != nil {
+		return nil, err
+	}
 	return plan, nil
 }
 

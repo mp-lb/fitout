@@ -48,6 +48,10 @@ func Parse(data []byte) (*Manifest, error) {
 		switch {
 		case key == "kinds":
 			errs = append(errs, value.Decode(&m.Kinds))
+		case key == "inputs":
+			inputs, err := parseInputs(value)
+			errs = append(errs, err)
+			m.Inputs = inputs
 		case key == "restart":
 			errs = append(errs, value.Decode(&m.Restart))
 		case key == "junk":
@@ -222,4 +226,27 @@ func legacyToolLayers(tools []string) []*Layer {
 		})
 	}
 	return layers
+}
+
+// parseInputs reads inputs: in file order. Each needs ask:.
+func parseInputs(value *yaml.Node) ([]Input, error) {
+	if value.Kind != yaml.MappingNode {
+		return nil, fmt.Errorf("line %d: inputs must be a mapping", value.Line)
+	}
+	var inputs []Input
+	var errs []error
+	for i := 0; i+1 < len(value.Content); i += 2 {
+		in := Input{ID: value.Content[i].Value}
+		if err := value.Content[i+1].Decode(&in); err != nil {
+			errs = append(errs, fmt.Errorf("input %s: %w", in.ID, err))
+			continue
+		}
+		in.ID = value.Content[i].Value
+		if in.Ask == "" {
+			errs = append(errs, fmt.Errorf("input %s: needs ask:", in.ID))
+			continue
+		}
+		inputs = append(inputs, in)
+	}
+	return inputs, errors.Join(errs...)
 }
