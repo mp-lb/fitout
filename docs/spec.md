@@ -388,7 +388,7 @@ it: after down, the wide snapshot's diff is empty apart from `data` paths.
 | `finish [--restart] [msg]` | For custom kinds: a message for the end of the run, or a restart request |
 | `snapshot NAME` | Record what layers can touch, for proving a layer |
 | `kind show NAME` | Print a custom kind's files and pin |
-| `quickstart`, `how-to`, `reference`, `skill` | Built-in docs; `skill install` writes an agent skill |
+| `docs [topic]` | Built-in docs: what Fitout does and how to use it (`manifest`, `kinds`, `custom-kinds`); kinds are described from their `kind.yaml` |
 
 The manifest is `--file` / `FITOUT_FILE`, else the one this machine last
 installed from (Fitout remembers it in its state folder, `manifest-path`),

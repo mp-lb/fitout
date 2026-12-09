@@ -29,12 +29,17 @@ fitout uninstall --only signal    # take a layer down (and what needs it)
 fitout uninstall                  # everything, back to how it was
 fitout status                     # chosen, up or down
 fitout log                        # history of every change
+fitout docs                       # what Fitout does and how to use it
 fitout add obs-studio --name "OBS Studio" --url https://obsproject.com/download \
   --cask obs --flatpak com.obsproject.Studio
 ```
 
-The manifest lives at `~/.config/fitout/fitout.yaml` unless you pass `--file`
-or set `FITOUT_FILE`.
+Fitout uses the manifest you last installed from, so after the first
+`fitout install --file PATH` no command needs `--file`. Otherwise it's
+`~/.config/fitout/fitout.yaml`, or `FITOUT_FILE`.
+
+`fitout docs` prints the built-in docs: the manifest format, every kind and
+its parameters (`fitout docs kinds`), and writing your own kind.
 
 ## Releases
 

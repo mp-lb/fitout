@@ -25,6 +25,7 @@ func NewRootCommand(version string) *cobra.Command {
 		newUninstallCommand(manifestPath),
 		newStatusCommand(manifestPath),
 		newLogCommand(),
+		newDocsCommand(),
 		newRunCommand(), newFinishCommand(),
 		newAddCommand(manifestPath),
 		newRemoveCommand(manifestPath),
