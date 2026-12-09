@@ -8,7 +8,7 @@ import (
 
 // DefaultManifest is where the manifest lives unless --file or FITOUT_FILE
 // says otherwise.
-// DefaultManifest is FITOUT_FILE, else the manifest this machine last
+// DefaultManifest is FITOUT_FILE, else the manifest this computer last
 // installed from, else ~/.config/fitout/fitout.yaml.
 func DefaultManifest() string {
 	if env := os.Getenv("FITOUT_FILE"); env != "" {
@@ -24,13 +24,13 @@ func DefaultManifest() string {
 	return filepath.Join(xdgDir("XDG_CONFIG_HOME", ".config"), "fitout", "fitout.yaml")
 }
 
-// RememberedManifest holds the path of the manifest this machine last
+// RememberedManifest holds the path of the manifest this computer last
 // installed from, so later commands need no --file.
 func RememberedManifest() string {
 	return filepath.Join(StateDir(), "manifest-path")
 }
 
-// RememberManifest saves path as this machine's manifest.
+// RememberManifest saves path as this computer's manifest.
 func RememberManifest(path string) error {
 	abs, err := filepath.Abs(path)
 	if err != nil {
@@ -42,7 +42,7 @@ func RememberManifest(path string) error {
 	return os.WriteFile(RememberedManifest(), []byte(abs+"\n"), 0o644)
 }
 
-// StateDir holds this machine's choices, layer records and the log.
+// StateDir holds this computer's choices, layer records and the log.
 func StateDir() string {
 	if env := os.Getenv("FITOUT_STATE_DIR"); env != "" {
 		return env
@@ -50,8 +50,8 @@ func StateDir() string {
 	return filepath.Join(xdgDir("XDG_STATE_HOME", filepath.Join(".local", "state")), "fitout")
 }
 
-// Selection is where this machine's choices are saved.
-// Inputs is where this machine's answers to the manifest's inputs are kept.
+// Selection is where this computer's choices are saved.
+// Inputs is where this computer's answers to the manifest's inputs are kept.
 func Inputs() string {
 	return filepath.Join(StateDir(), "inputs.yaml")
 }

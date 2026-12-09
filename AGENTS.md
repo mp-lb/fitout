@@ -1,6 +1,6 @@
 # Fitout
 
-Fitout sets up a workstation from one manifest of layers (apps, tools,
+Fitout sets up a computer from one manifest of layers (apps, tools,
 runtimes, settings, custom steps), each with an up and a down, on macOS and
 Linux. Read [the spec](docs/spec.md) before changing behaviour.
 

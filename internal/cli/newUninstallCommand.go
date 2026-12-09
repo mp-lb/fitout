@@ -15,7 +15,7 @@ func newUninstallCommand(manifestPath *string) *cobra.Command {
 	var f runFlags
 	cmd := &cobra.Command{
 		Use:   "uninstall",
-		Short: "Take layers down, back to how the machine was",
+		Short: "Take layers down, back to how the computer was",
 		Long: "Uninstall takes down every layer that is up (or those named with --only),\n" +
 			"reversing exactly what each recorded, then deletes the manifest's junk folders.\n" +
 			"It works from the records, so layers removed from the manifest still go down.",

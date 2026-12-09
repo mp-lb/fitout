@@ -11,8 +11,8 @@ func NewRootCommand(version string) *cobra.Command {
 	kinds.Version = version
 	root := &cobra.Command{
 		Use:   "fitout",
-		Short: "Set up a workstation from one file, and undo it",
-		Long: "Fitout sets up a workstation from one manifest of layers (apps, tools, runtimes,\n" +
+		Short: "Set up your computer from one file, and undo it",
+		Long: "Fitout sets up a computer from one manifest of layers (apps, tools, runtimes,\n" +
 			"settings, custom steps), each with an up and a down. It plans first, asks once,\n" +
 			"then runs; every change is recorded so it can be undone.\n\n" +
 			"State and the log live in " + paths.StateDir() + ".",

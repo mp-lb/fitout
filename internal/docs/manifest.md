@@ -3,7 +3,7 @@
 A YAML file. Top-level fields:
 
 - `layers:` the layers, keyed by id, in the order they're usually run.
-- `inputs:` values asked once per machine and used in parameters.
+- `inputs:` values asked once per computer and used in parameters.
 - `kinds:` custom kinds, by name: a local folder or a URL pinned to a commit.
 - `junk:` disposable folders that `uninstall` deletes.
 - `restart: true` offers a restart after every run (see `restart` below for

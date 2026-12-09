@@ -10,7 +10,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// Selection records which apps this machine wants and which it declined, so
+// Selection records which apps this computer wants and which it declined, so
 // Fitout only asks about apps it has not seen before.
 type Selection struct {
 	Chosen   []string `yaml:"chosen"`

@@ -43,7 +43,7 @@ func TestChooseNeverAsksAboutNeededManualSteps(t *testing.T) {
 	if strings.Contains(all, "app-download") {
 		t.Fatalf("download step offered or noted: %s", all)
 	}
-	if !strings.Contains(all, "Declined on this machine: blender, signal.") {
+	if !strings.Contains(all, "Declined on this computer: blender, signal.") {
 		t.Fatalf("declined apps not named: %s", all)
 	}
 }

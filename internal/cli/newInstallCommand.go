@@ -18,7 +18,7 @@ func newInstallCommand(manifestPath *string) *cobra.Command {
 		Use:     "install",
 		Aliases: []string{"apply"},
 		Short:   "Bring up the layers you choose",
-		Long: "Install makes this machine match the manifest. The first time it sees a layer it\n" +
+		Long: "Install makes this computer match the manifest. The first time it sees a layer it\n" +
 			"asks whether you want it and remembers the answer. It shows the whole plan and asks\n" +
 			"once before changing anything.",
 		Args: cobra.NoArgs,

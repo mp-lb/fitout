@@ -5,7 +5,7 @@ install only).
 
 ## Problem
 
-Setting up a workstation means installing apps, tools and runtimes from
+Setting up a computer means installing apps, tools and runtimes from
 several sources, changing settings and running custom steps. Each step is easy
 alone. Together they become a script nobody can reverse, re-run safely or
 read: dependencies get hand-sorted into blocks, the admin password is asked at
@@ -13,12 +13,12 @@ random points, and nothing records what changed.
 
 ## Goals
 
-- **One manifest** declares everything a workstation should have, readable and
+- **One manifest** declares everything a computer should have, readable and
   editable by a person or an agent.
 - **Everything goes back.** Every change Fitout makes can be undone, back to
-  the machine as it was, almost byte for byte.
+  the computer as it was, almost byte for byte.
 - **Plan, then execute.** Every question comes first; then it runs unattended.
-- **Agents manage the machine through the CLI,** so the manifest never drifts
+- **Agents manage the computer through the CLI,** so the manifest never drifts
   from reality, and Fitout itself tells them the rules (`fitout how-to`).
 - **Package managers do the hard parts.** Fitout owns the experience: the
   graph, the plan, the records, the log.
@@ -34,7 +34,7 @@ random points, and nothing records what changed.
 
 ## The model
 
-**A layer is one thing on the machine,** with an up and a down: an app, a
+**A layer is one thing on the computer,** with an up and a down: an app, a
 tool, a runtime, a setting, a custom step. There is one level: Pinta and
 `node` are equals.
 
@@ -113,12 +113,12 @@ Rules:
   `cleanup` (paths down deletes if they exist), `restart` (needs a restart once up).
 - **`kinds:`** maps a name to a custom kind: a URL pinned to a commit (or with
   `sha256:`), or a local path. A branch URL is refused.
-- **`inputs:`** are values that belong to the person or machine, not the
+- **`inputs:`** are values that belong to the person or computer, not the
   manifest: a device name, the name and email for git commits. Each has
   `ask:` (the question) and an optional `default:`. A layer uses one in any
   parameter as `{id}`. Fitout asks for the inputs the run's layers use, with
   the other questions before anything changes, and saves the answers per
-  machine (`~/.local/state/fitout/inputs.yaml`), so it asks once. `--yes`
+  computer (`~/.local/state/fitout/inputs.yaml`), so it asks once. `--yes`
   uses saved answers and stops if one is missing. To change an answer, edit
   that file.
 
@@ -201,7 +201,7 @@ root: true             # Fitout unlocks sudo before the run
   on one particular layer (`npm-prefix` needs the `node` layer) go in the
   manifest.
 - `requires:` is checked just before the layer runs, not while planning: on a
-  fresh machine an earlier layer may be what installs it. A failed check names
+  fresh computer an earlier layer may be what installs it. A failed check names
   what's missing ("forum-cli (npm): no node").
 
 ## Running
@@ -221,7 +221,7 @@ fitout install --dry-run          # show the plan, change nothing
      ctrl+a ticks or unticks all, / filters. Only `default: yes` layers start
      ticked. A `user` step that another layer needs (a download, a login) is
      never asked about: what needs it brings it in. A layer named by id in
-     `--only` counts as chosen. The plan names the layers this machine
+     `--only` counts as chosen. The plan names the layers this computer
      declined, so a left-out app doesn't go unnoticed
    - update, reinstall or skip for layers already up (newer: update, default
      yes; same version: reinstall, default no)
@@ -256,7 +256,7 @@ ask stops before any change, with a message saying which flag to use.
 
 ```
 ~/.local/state/fitout/
-  selection.yaml        layers chosen and declined on this machine
+  selection.yaml        layers chosen and declined on this computer
   layers/<id>/          exists while the layer is up
     kind/               copy of the custom kind that ran up
     ...                 the kind's own records
@@ -289,7 +289,7 @@ each one with examples.
    data (what an app writes once used) is declared in `owns` (see "What down
    removes").
 4. **Idempotent in every state:** up when up, down when down, and a rerun
-   after an interrupted run all do the right thing, checking the machine, not
+   after an interrupted run all do the right thing, checking the computer, not
    the last run's progress.
 5. **Packages recorded by name;** "added" means not installed at all before,
    so updates are covered and pre-existing packages are never removed.
@@ -395,7 +395,7 @@ it: after down, the wide snapshot's diff is empty apart from `data` paths.
 | `kind show NAME` | Print a custom kind's files and pin |
 | `docs [topic]` | Built-in docs: what Fitout does and how to use it (`manifest`, `kinds`, `custom-kinds`); kinds are described from their `kind.yaml` |
 
-The manifest is `--file` / `FITOUT_FILE`, else the one this machine last
+The manifest is `--file` / `FITOUT_FILE`, else the one this computer last
 installed from (Fitout remembers it in its state folder, `manifest-path`),
 else `~/.config/fitout/fitout.yaml`. So after the first `fitout install -f
 PATH`, every command works from any folder with no `--file`.

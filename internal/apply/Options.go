@@ -13,7 +13,7 @@ import (
 type Options struct {
 	ManifestPath  string
 	SelectionPath string
-	// InputsPath holds this machine's answers to the manifest's inputs.
+	// InputsPath holds this computer's answers to the manifest's inputs.
 	InputsPath string
 	LogPath    string
 	Store      state.Store

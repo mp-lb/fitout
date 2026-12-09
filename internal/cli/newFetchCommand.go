@@ -19,7 +19,7 @@ func newFetchCommand() *cobra.Command {
 			"--sha256 the file is checked and keyed by its checksum; without, by its URL, so use\n" +
 			"that only for URLs whose content never changes.\n\n" +
 			"During a run, FITOUT_CACHE is a temporary folder deleted at the end, unless you set it:\n" +
-			"then the files are kept there, and later runs (or other machines sharing the folder)\n" +
+			"then the files are kept there, and later runs (or other computers sharing the folder)\n" +
 			"download nothing again.",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

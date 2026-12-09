@@ -13,7 +13,7 @@ import (
 )
 
 // resolveInputs puts the manifest's inputs into the parameters of the layers
-// this run brings up, asking for any this machine hasn't answered yet and
+// this run brings up, asking for any this computer hasn't answered yet and
 // saving the answers. Layers that are skipped don't need them.
 func resolveInputs(p *Plan, inputs []manifest.Input, opts Options) error {
 	if len(inputs) == 0 {
@@ -46,7 +46,7 @@ func resolveInputs(p *Plan, inputs []manifest.Input, opts Options) error {
 			return nil
 		}
 		if opts.Yes || !opts.Interactive || opts.In == nil {
-			return fmt.Errorf("input %q has no saved answer on this machine: run fitout install in a terminal to answer it", missing[0].ID)
+			return fmt.Errorf("input %q has no saved answer on this computer: run fitout install in a terminal to answer it", missing[0].ID)
 		}
 		for _, in := range missing {
 			answers[in.ID] = askInput(opts, in)

@@ -1,7 +1,7 @@
 # Fitout
 
 Fitout sets up a computer from one file, a manifest of layers. A layer is one
-thing on the machine: an app, a CLI, a runtime, a setting, a file, a manual
+thing on the computer: an app, a CLI, a runtime, a setting, a file, a manual
 step. Each layer has an up (bring it about) and a down (take it away).
 
 Fitout plans before it changes anything: it works out which layers to bring

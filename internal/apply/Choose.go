@@ -9,7 +9,7 @@ import (
 	"github.com/mp-lb/fitout/internal/selection"
 )
 
-// choose works out which layers this machine wants. It asks about layers it
+// choose works out which layers this computer wants. It asks about layers it
 // has never seen (only those the run is about) and saves the answers. A
 // layer named by id in --only counts as chosen. Manual steps that another
 // layer needs (a download, a login) are never asked about: the layer that
@@ -78,7 +78,7 @@ func choose(layers []*manifest.Layer, opts Options, notes *[]string) (map[string
 			}
 		}
 		if len(waiting) > 0 {
-			*notes = append(*notes, fmt.Sprintf("Not chosen yet on this machine, so left out: %s. Run fitout install in a terminal to choose.", strings.Join(waiting, ", ")))
+			*notes = append(*notes, fmt.Sprintf("Not chosen yet on this computer, so left out: %s. Run fitout install in a terminal to choose.", strings.Join(waiting, ", ")))
 		}
 		return chosen, nil
 	}
@@ -87,7 +87,7 @@ func choose(layers []*manifest.Layer, opts Options, notes *[]string) (map[string
 		l := byID[id]
 		choices = append(choices, picker.Choice{ID: id, Label: l.Label(), Selected: l.Default})
 	}
-	picked, err := picker.Pick(fmt.Sprintf("Which of these %d do you want on this machine?", len(choices)), choices)
+	picked, err := picker.Pick(fmt.Sprintf("Which of these %d do you want on this computer?", len(choices)), choices)
 	if err != nil {
 		return nil, err
 	}
@@ -101,7 +101,7 @@ func choose(layers []*manifest.Layer, opts Options, notes *[]string) (map[string
 	return chosen, nil
 }
 
-// noteDeclined names the layers this machine said no to, so a left-out app
+// noteDeclined names the layers this computer said no to, so a left-out app
 // doesn't go unnoticed.
 func noteDeclined(ids []string, chosen map[string]bool, unseen []string, notes *[]string) {
 	skip := toSet(unseen)
@@ -112,7 +112,7 @@ func noteDeclined(ids []string, chosen map[string]bool, unseen []string, notes *
 		}
 	}
 	if len(declined) > 0 {
-		*notes = append(*notes, fmt.Sprintf("Declined on this machine: %s. To add one: fitout install --only <id>.", strings.Join(declined, ", ")))
+		*notes = append(*notes, fmt.Sprintf("Declined on this computer: %s. To add one: fitout install --only <id>.", strings.Join(declined, ", ")))
 	}
 }
 

@@ -58,4 +58,4 @@ halfway, so "already gone" counts as done.
 `fitout fetch` keeps each file in `FITOUT_CACHE`, keyed by its sha256 (and
 checked) or, without `--sha256`, by its URL. During a run `FITOUT_CACHE` is a
 temporary folder deleted at the end. Set it yourself to keep the files:
-later runs, and other machines that share the folder, download nothing again.
+later runs, and other computers that share the folder, download nothing again.

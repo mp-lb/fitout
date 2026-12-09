@@ -1,12 +1,20 @@
 # Fitout
 
-Set up a workstation from one file, and undo it.
+Fitout sets up your computer the way you like it, and can put it back.
 
-A manifest lists layers: apps, tools, runtimes, settings and custom steps. Each
-has an up and a down. Fitout plans everything first, asks once, then runs;
-every change is recorded, logged and reversible. Package managers (Flatpak,
-Homebrew, mise) do the hard parts, and custom kinds are plain `up.sh` /
-`down.sh` scripts.
+You write down what you want on your computer in one file: your apps, your
+tools, your settings. Fitout installs it all in one go. It shows you the plan
+first, asks its questions up front, then gets on with it while you do
+something else. On a new computer, the same file gets you back to where you
+were.
+
+Every change Fitout makes is written down, so anything it did can be undone,
+one app at a time or all at once. Your computer is never left guessing what
+came from where.
+
+It works on Linux and macOS, using the package managers you'd use anyway
+(Flatpak, Homebrew, mise and more). Anything they don't cover is a pair of
+small scripts: one to set it up, one to take it away.
 
 > Status: early development. See [the spec](docs/spec.md).
 
@@ -20,6 +28,8 @@ This downloads the latest release for your OS and CPU, checks its checksum and
 puts `fitout` in `~/.local/bin` (set `FITOUT_INSTALL_DIR` to change that).
 
 ## Use
+
+The file is called a manifest, and each thing in it is a layer.
 
 ```bash
 fitout install                    # bring up what you choose (alias: apply)
