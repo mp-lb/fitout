@@ -47,6 +47,8 @@ type Plan struct {
 	Manual []*manifest.Layer
 	Junk   []string
 	Notes  []string
+	// Restart offers to restart the computer once the run succeeds.
+	Restart bool
 }
 
 // Active returns the steps that change something.

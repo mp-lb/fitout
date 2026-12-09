@@ -19,5 +19,5 @@ mkdir -p "$(dirname "$env_file")"
 line='PATH=${HOME}/.local/share/npm-global/bin:${PATH}'
 if [ "$(cat "$env_file" 2>/dev/null)" != "$line" ]; then
   printf '%s\n' "$line" > "$env_file"
-  fitout finish --logout "Log out and back in so global npm CLIs are on PATH everywhere."
+  fitout finish --logout "Restart so global npm CLIs are on PATH everywhere (a logout may not be enough)."
 fi

@@ -15,7 +15,7 @@ import (
 // PlanInstall builds the plan for bringing layers up. It asks every question
 // it needs before returning.
 func PlanInstall(m *manifest.Manifest, os platform.OS, reg *kinds.Registry, opts Options) (*Plan, error) {
-	plan := &Plan{Verb: "install"}
+	plan := &Plan{Verb: "install", Restart: m.Restart}
 	layers := m.LayersFor(os)
 	byID := map[string]*manifest.Layer{}
 	for _, l := range layers {

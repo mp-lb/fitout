@@ -17,7 +17,7 @@ import (
 // PlanUninstall builds the plan for taking layers down. It works from the
 // records, so layers no longer in the manifest still go down. m may be nil.
 func PlanUninstall(m *manifest.Manifest, reg *kinds.Registry, opts Options) (*Plan, error) {
-	plan := &Plan{Verb: "uninstall"}
+	plan := &Plan{Verb: "uninstall", Restart: m.Restart}
 	records, err := opts.Store.List()
 	if err != nil {
 		return nil, err

@@ -52,9 +52,9 @@ func Execute(p *Plan, opts Options, runID string) error {
 		defer stop()
 	}
 	finish := finishPath(opts, runID)
-	defer showFinish(finish, opts)
 	blocked := map[string]string{}
 	var failed []string
+	defer func() { showFinish(finish, opts, p.Restart && len(failed) == 0) }()
 	active := p.Active()
 	for i, s := range active {
 		if why, ok := blocked[s.ID]; ok {

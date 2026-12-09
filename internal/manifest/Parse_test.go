@@ -66,12 +66,16 @@ layers:
   zsh: { kind: zsh-setup, needs: [mise] }
   gh-login: { up: gh auth login, down: gh auth logout, check: gh auth status }
 junk: [~/scratch]
+restart: true
 `
 
 func TestParseReadsLayers(t *testing.T) {
 	m, err := Parse([]byte(v1Manifest))
 	if err != nil {
 		t.Fatalf("parse: %v", err)
+	}
+	if !m.Restart {
+		t.Fatal("restart: true not read")
 	}
 	node := m.Layer("node")
 	if node.Spec.Kind != "mise-tool" || node.Spec.Params["tool"] != "node@lts" || !node.Default {

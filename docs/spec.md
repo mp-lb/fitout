@@ -113,6 +113,11 @@ Rules:
   `cleanup` (paths down deletes if they exist).
 - **`kinds:`** maps a name to a custom kind: a URL pinned to a commit (or with
   `sha256:`), or a local path. A branch URL is refused.
+- **`restart: true`** ends every run that changed something, once it
+  succeeds, by offering to restart the computer (default yes; with `--yes`
+  or no terminal it only says to). It's a manifest-wide switch, not a
+  layer: a restart in the middle of a run makes no sense. It replaces the
+  logout offer.
 - **`junk:`** lists disposable folders that `uninstall` deletes. Fitout refuses
   `~` itself, `~/.claude` and anything under it.
 - The 0.2 list form of `tools:` (Homebrew formulae) is still read: each entry
@@ -206,8 +211,9 @@ fitout install --dry-run          # show the plan, change nothing
    ends. A failed layer stops the layers that need it, not unrelated ones.
 4. **Finish.** Show each end-of-run message once, under "To finish:": from
    `fitout finish` in kinds, and from a layer's `finish:` field when it came
-   up. If any asks for a logout, offer to log out as the very last step, since
-   it ends the session. A `user` layer is for something needed mid-run (a
+   up. If the manifest has `restart: true` and the run succeeded, offer to
+   restart as the very last step; otherwise, if any message asks for a
+   logout, offer that. Both end the session. A `user` layer is for something needed mid-run (a
    download a later layer installs); `finish` is for after.
 
 **Flags:** `--dry-run` shows the plan and stops. `--yes` uses saved answers

@@ -12,6 +12,8 @@ type Manifest struct {
 	Kinds map[string]string
 	// Layers in file order.
 	Layers []*Layer
+	// Restart ends every run that changed something by offering to restart.
+	Restart bool
 	// Junk lists disposable folders that uninstall deletes.
 	Junk []string
 	// LegacyTools is the 0.2 list form of tools: Homebrew formulae.

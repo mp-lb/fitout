@@ -48,6 +48,8 @@ func Parse(data []byte) (*Manifest, error) {
 		switch {
 		case key == "kinds":
 			errs = append(errs, value.Decode(&m.Kinds))
+		case key == "restart":
+			errs = append(errs, value.Decode(&m.Restart))
 		case key == "junk":
 			errs = append(errs, value.Decode(&m.Junk))
 		case key == "tools" && value.Kind == yaml.SequenceNode:

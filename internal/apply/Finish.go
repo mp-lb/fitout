@@ -34,12 +34,40 @@ func AddFinish(path string, logout bool, msg string) error {
 	return err
 }
 
-// showFinish prints the run's messages once each, then offers to log out if
-// any asked for it. Logging out ends the session, so it comes last.
-func showFinish(path string, opts Options) {
+// showFinish prints the run's messages once each. Then, if the manifest asks
+// for a restart and the run succeeded, it offers to restart; otherwise, if a
+// message asked for a logout, it offers that. Either ends the session, so it
+// comes last.
+func showFinish(path string, opts Options, restart bool) {
+	msgs, logout := readFinish(path)
+	if len(msgs) > 0 {
+		fmt.Fprintln(opts.Out, "\nTo finish:")
+		for _, m := range msgs {
+			fmt.Fprintln(opts.Out, "  - "+m)
+		}
+	}
+	if restart {
+		offerRestart(opts)
+		return
+	}
+	cmd := logoutCommand()
+	if !logout || cmd == nil || !opts.Interactive || opts.Yes {
+		return
+	}
+	if ask(opts, "\nLog out now? Save your work in other apps first. [y/N] ", false) {
+		cmd.Stdout, cmd.Stderr = opts.Out, opts.Out
+		if err := cmd.Run(); err != nil {
+			fmt.Fprintf(opts.Out, "Could not log out (%v); log out from the system menu.\n", err)
+		}
+	}
+}
+
+// readFinish reads and removes the run's messages, without repeats, and
+// reports whether any asked for a logout.
+func readFinish(path string) ([]string, bool) {
 	f, err := os.Open(path)
 	if err != nil {
-		return
+		return nil, false
 	}
 	var msgs []string
 	seen := map[string]bool{}
@@ -55,23 +83,38 @@ func showFinish(path string, opts Options) {
 	}
 	f.Close()
 	_ = os.Remove(path)
-	if len(msgs) == 0 {
+	return msgs, logout
+}
+
+// offerRestart asks to restart the computer (default yes). With --yes or no
+// terminal it only says to.
+func offerRestart(opts Options) {
+	cmd := restartCommand()
+	if cmd == nil || !opts.Interactive || opts.Yes {
+		fmt.Fprintln(opts.Out, "\nRestart the computer to finish.")
 		return
 	}
-	fmt.Fprintln(opts.Out, "\nTo finish:")
-	for _, m := range msgs {
-		fmt.Fprintln(opts.Out, "  - "+m)
-	}
-	cmd := logoutCommand()
-	if !logout || cmd == nil || !opts.Interactive || opts.Yes {
+	if !ask(opts, "\nRestart now to finish? Save your work in other apps first. [Y/n] ", true) {
+		fmt.Fprintln(opts.Out, "Restart the computer when you can.")
 		return
 	}
-	if ask(opts, "\nLog out now? Save your work in other apps first. [y/N] ", false) {
-		cmd.Stdout, cmd.Stderr = opts.Out, opts.Out
-		if err := cmd.Run(); err != nil {
-			fmt.Fprintf(opts.Out, "Could not log out (%v); log out from the system menu.\n", err)
+	cmd.Stdout, cmd.Stderr = opts.Out, opts.Out
+	if err := cmd.Run(); err != nil {
+		fmt.Fprintf(opts.Out, "Could not restart (%v); restart from the system menu.\n", err)
+	}
+}
+
+// restartCommand restarts the computer, or is nil where Fitout doesn't know how.
+func restartCommand() *exec.Cmd {
+	switch runtime.GOOS {
+	case "darwin":
+		return exec.Command("osascript", "-e", `tell application "System Events" to restart`)
+	case "linux":
+		if _, err := exec.LookPath("systemctl"); err == nil {
+			return exec.Command("systemctl", "reboot")
 		}
 	}
+	return nil
 }
 
 // logoutCommand ends the desktop session, or is nil where Fitout doesn't know how.
