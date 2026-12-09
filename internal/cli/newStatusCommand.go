@@ -38,14 +38,27 @@ func newStatusCommand(manifestPath *string) *cobra.Command {
 			w := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
 			fmt.Fprintln(w, "LAYER\tKIND\tCHOICE\tSTATE")
 			listed := map[string]bool{}
+			neededBy := map[string]string{}
+			for _, l := range m.LayersFor(os) {
+				for _, n := range l.Needs {
+					if neededBy[n] == "" {
+						neededBy[n] = l.ID
+					}
+				}
+			}
 			for _, l := range m.LayersFor(os) {
 				listed[l.ID] = true
 				kindName, stateText := "by hand", "-"
+				chosen := choice(l.ID, saved)
 				if spec := l.SpecFor(os); spec != nil {
 					kindName = spec.Kind
 					stateText = layerState(l.ID, spec, store, reg)
+					// Never asked about: what needs it brings it in.
+					if spec.Kind == "user" && neededBy[l.ID] != "" {
+						chosen = "for " + neededBy[l.ID]
+					}
 				}
-				fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", l.ID, kindName, choice(l.ID, saved), stateText)
+				fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", l.ID, kindName, chosen, stateText)
 			}
 			records, err := store.List()
 			if err != nil {
