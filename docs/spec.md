@@ -293,7 +293,7 @@ one-way: false
 # fitout.yaml
 gh:
   kind: mise-tool
-  tool: gh
+  tool: gh@latest
   owns:
     safe: [~/.cache/gh, ~/.local/state/gh]
     data: [~/.config/gh]
