@@ -12,6 +12,7 @@ Each folder is a custom kind: `kind.yaml`, `up.sh`, `down.sh`, optional
 | Kind | Does |
 |---|---|
 | `package` | dnf packages |
+| `package-repo` | turns on a dnf repository that's switched off |
 | `rpm` | an rpm from a vendor URL, a download or a GitHub release, verified |
 | `appimage` | an AppImage, extracted, with a launcher |
 | `file` | a file or folder from beside the manifest |

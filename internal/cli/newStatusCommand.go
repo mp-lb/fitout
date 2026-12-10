@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"text/tabwriter"
 
+	"github.com/mp-lb/fitout/internal/hardware"
 	"github.com/mp-lb/fitout/internal/kinds"
 	"github.com/mp-lb/fitout/internal/manifest"
 	"github.com/mp-lb/fitout/internal/paths"
@@ -50,6 +51,9 @@ func newStatusCommand(manifestPath *string) *cobra.Command {
 				listed[l.ID] = true
 				kindName, stateText := "by hand", "-"
 				chosen := choice(l.ID, saved)
+				if l.Hardware != nil && !hardware.Present(*l.Hardware) {
+					chosen = "no such hardware"
+				}
 				if spec := l.SpecFor(os); spec != nil {
 					kindName = spec.Kind
 					stateText = layerState(l.ID, spec, store, reg)

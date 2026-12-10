@@ -1,6 +1,7 @@
 package manifest
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"os"
@@ -139,6 +140,8 @@ func parseLayer(node *yaml.Node) (*Layer, error) {
 			err = value.Decode(&l.Finish)
 		case "restart":
 			err = value.Decode(&l.Restart)
+		case "hardware":
+			err = decodeStrict(value, &l.Hardware)
 		case "linux":
 			l.Linux, err = parseSpecNode(value)
 		case "macos":
@@ -251,4 +254,15 @@ func parseInputs(value *yaml.Node) ([]Input, error) {
 		inputs = append(inputs, in)
 	}
 	return inputs, errors.Join(errs...)
+}
+
+// decodeStrict decodes node into out, rejecting fields out doesn't have.
+func decodeStrict(node *yaml.Node, out any) error {
+	data, err := yaml.Marshal(node)
+	if err != nil {
+		return err
+	}
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	return dec.Decode(out)
 }

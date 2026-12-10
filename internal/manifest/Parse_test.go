@@ -110,6 +110,16 @@ func TestParseReadsLayers(t *testing.T) {
 	}
 }
 
+func TestParseReadsHardware(t *testing.T) {
+	m, err := Parse([]byte("layers:\n  nvidia:\n    kind: package\n    names: akmod-nvidia\n    hardware: { vendor: 10de, class: \"03\" }\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h := m.Layer("nvidia").Hardware; h == nil || h.Vendor != "10de" || h.Class != "03" {
+		t.Fatalf("hardware: %+v", h)
+	}
+}
+
 func TestParseRejectsBadManifests(t *testing.T) {
 	cases := map[string]struct{ yaml, want string }{
 		"unknown top field":  {"colours: red\n", "unknown field"},
@@ -126,6 +136,9 @@ func TestParseRejectsBadManifests(t *testing.T) {
 		"claude junk":        {"junk: [~/.claude/projects]\n", "Claude"},
 		"home junk":          {"junk: [\"~\"]\n", "refusing"},
 		"nothing to install": {"layers:\n  a: { needs: [] }\n", "set a kind"},
+		"hardware no vendor": {"layers:\n  a: { kind: mise, hardware: { class: \"03\" } }\n", "needs vendor"},
+		"hardware bad class": {"layers:\n  a: { kind: mise, hardware: { vendor: 10de, class: \"3\" } }\n", "hardware class"},
+		"hardware unknown":   {"layers:\n  a: { kind: mise, hardware: { vendor: 10de, model: x } }\n", "model"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

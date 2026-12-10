@@ -135,6 +135,21 @@ Rules:
   that needs it (a PATH change, a new login shell); a layer can say
   `restart: true`. A run where no such step ran doesn't offer one. A
   top-level `restart: true` offers it after every run (rarely wanted).
+- **Drivers:** `hardware:` makes a layer a driver, offered only on a
+  computer with a matching PCI device: `vendor` (required), `device` and
+  `class` (a prefix, so `"03"` is any display controller), as hex ids the
+  way `lspci -nn` shows them. Fitout reads them from `/sys/bus/pci/devices`,
+  so on macOS no driver is offered. A driver that's up stays in the plan
+  after its device is gone, so it can still be taken down.
+
+  ```yaml
+  nvidia-driver:
+    name: NVIDIA graphics driver
+    kind: package
+    names: akmod-nvidia
+    needs: [nvidia-repo]
+    hardware: { vendor: 10de, class: "03" }
+  ```
 - **`junk:`** lists disposable folders that `uninstall` deletes. Fitout refuses
   `~` itself, `~/.claude` and anything under it.
 - The 0.2 list form of `tools:` (Homebrew formulae) is still read: each entry
@@ -223,6 +238,10 @@ fitout install --dry-run          # show the plan, change nothing
      never asked about: what needs it brings it in. A layer named by id in
      `--only` counts as chosen. The plan names the layers this computer
      declined, so a left-out app doesn't go unnoticed
+   - drivers this computer's hardware needs, as one question listing them
+     ("Install the drivers this computer needs? [Y/n]"), asked before the
+     picker: nobody picks drivers one by one. The answer is saved like any
+     other choice, so a new driver in the manifest is asked about again
    - update, reinstall or skip for layers already up (newer: update, default
      yes; same version: reinstall, default no)
    - replace for a layer already up whose kind or parameters changed in the

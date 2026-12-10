@@ -1,6 +1,9 @@
 package manifest
 
-import "github.com/mp-lb/fitout/internal/platform"
+import (
+	"github.com/mp-lb/fitout/internal/hardware"
+	"github.com/mp-lb/fitout/internal/platform"
+)
 
 // Layer is one thing on the machine, with an up and a down.
 type Layer struct {
@@ -20,6 +23,9 @@ type Layer struct {
 	Finish string
 	// Restart asks for a restart at the end of a run that brought the layer up.
 	Restart bool
+	// Hardware, when set, makes the layer a driver: offered only on a
+	// computer with that device, and asked about with the other drivers.
+	Hardware *hardware.Match
 	// Spec applies on every OS unless Linux or MacOS overrides it.
 	Spec  *Spec
 	Linux *Spec

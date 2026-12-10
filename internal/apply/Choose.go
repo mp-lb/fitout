@@ -82,14 +82,26 @@ func choose(layers []*manifest.Layer, opts Options, notes *[]string) (map[string
 		}
 		return chosen, nil
 	}
-	choices := make([]picker.Choice, 0, len(unseen))
+	var drivers, others []string
 	for _, id := range unseen {
-		l := byID[id]
-		choices = append(choices, picker.Choice{ID: id, Label: l.Label(), Selected: l.Default})
+		if byID[id].Hardware != nil {
+			drivers = append(drivers, id)
+		} else {
+			others = append(others, id)
+		}
 	}
-	picked, err := picker.Pick(fmt.Sprintf("Which of these %d do you want on this computer?", len(choices)), choices)
-	if err != nil {
-		return nil, err
+	picked := askDrivers(drivers, byID, opts)
+	if len(others) > 0 {
+		choices := make([]picker.Choice, 0, len(others))
+		for _, id := range others {
+			l := byID[id]
+			choices = append(choices, picker.Choice{ID: id, Label: l.Label(), Selected: l.Default})
+		}
+		more, err := picker.Pick(fmt.Sprintf("Which of these %d do you want on this computer?", len(choices)), choices)
+		if err != nil {
+			return nil, err
+		}
+		picked = append(picked, more...)
 	}
 	saved.Record(unseen, picked)
 	if err := saved.Save(opts.SelectionPath); err != nil {
@@ -99,6 +111,22 @@ func choose(layers []*manifest.Layer, opts Options, notes *[]string) (map[string
 		chosen[id] = true
 	}
 	return chosen, nil
+}
+
+// askDrivers asks one question for every driver this computer's hardware
+// needs: nobody picks drivers one by one. It returns the drivers chosen.
+func askDrivers(drivers []string, byID map[string]*manifest.Layer, opts Options) []string {
+	if len(drivers) == 0 {
+		return nil
+	}
+	fmt.Fprintln(opts.Out, "Drivers for this computer's hardware:")
+	for _, id := range drivers {
+		fmt.Fprintf(opts.Out, "  %s\n", byID[id].Label())
+	}
+	if ask(opts, "Install the drivers this computer needs? [Y/n] ", true) {
+		return drivers
+	}
+	return nil
 }
 
 // noteDeclined names the layers this computer said no to, so a left-out app

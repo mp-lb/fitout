@@ -36,6 +36,7 @@ Fields every layer can have:
 | `cleanup` | Paths down deletes if they exist |
 | `linux`, `macos` | A kind and parameters for one OS |
 | `platforms` | OSes the layer is offered on |
+| `hardware` | Makes it a driver: offered only where a PCI device matches (below) |
 
 ## Inputs
 
@@ -66,3 +67,18 @@ recorded, then up as the manifest now says.
 The first time Fitout sees a layer it asks whether you want it, and saves the
 answer. `--reselect` asks again; naming a layer in `--only` chooses it. A
 `user` layer that another layer needs isn't asked about.
+
+## Drivers
+
+    nvidia-driver:
+      name: NVIDIA graphics driver
+      kind: package
+      names: akmod-nvidia
+      hardware: { vendor: 10de, class: "03" }
+
+`hardware:` matches a PCI device by hex id, as `lspci -nn` shows it:
+`vendor` (required), `device`, and `class` as a prefix (`"03"` is any display
+controller). A driver is offered only on a computer with a matching device
+(Linux), and all new drivers are asked about together, as one yes or no. A
+driver that's up stays in the plan after its device is gone, so it can be
+taken down.

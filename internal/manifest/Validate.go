@@ -15,6 +15,8 @@ var (
 	idPattern      = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 	unsafeURLChars = regexp.MustCompile(`["\\\s]`)
 	commitPin      = regexp.MustCompile(`/[0-9a-f]{7,40}/`)
+	pciID          = regexp.MustCompile(`^(0x)?[0-9a-fA-F]{4}$`)
+	pciClass       = regexp.MustCompile(`^(0x)?([0-9a-fA-F]{2}){1,3}$`)
 )
 
 // Validate checks the manifest's structure, returning all problems at once.
@@ -66,6 +68,17 @@ func validateLayer(where string, l *Layer) []error {
 			if l.AppliesTo(os) && l.SpecFor(os) == nil && (l.Linux != nil || l.MacOS != nil) {
 				errs = append(errs, fmt.Errorf("%s: no kind for %s, so set url (for installing by hand) or platforms", where, os))
 			}
+		}
+	}
+	if h := l.Hardware; h != nil {
+		if !pciID.MatchString(h.Vendor) {
+			errs = append(errs, fmt.Errorf("%s: hardware needs vendor, a 4-digit hex PCI id (10de for NVIDIA)", where))
+		}
+		if h.Device != "" && !pciID.MatchString(h.Device) {
+			errs = append(errs, fmt.Errorf("%s: hardware device must be a 4-digit hex PCI id", where))
+		}
+		if h.Class != "" && !pciClass.MatchString(h.Class) {
+			errs = append(errs, fmt.Errorf("%s: hardware class must be 2, 4 or 6 hex digits (03 for any display)", where))
 		}
 	}
 	for _, p := range l.Platforms {

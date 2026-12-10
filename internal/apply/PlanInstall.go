@@ -18,7 +18,10 @@ import (
 // it needs before returning.
 func PlanInstall(m *manifest.Manifest, os platform.OS, reg *kinds.Registry, opts Options) (*Plan, error) {
 	plan := &Plan{Verb: "install", Restart: m.Restart}
-	layers := m.LayersFor(os)
+	layers, err := forThisHardware(m.LayersFor(os), opts.Store)
+	if err != nil {
+		return nil, err
+	}
 	byID := map[string]*manifest.Layer{}
 	for _, l := range layers {
 		byID[l.ID] = l
