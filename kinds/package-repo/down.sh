@@ -12,3 +12,12 @@ fi
 if [ ! -f "$st/override-existed" ] && [ -f "$override" ] && ! grep -q '^\[' "$override"; then
   fitout run -- sudo rm "$override"
 fi
+# Stop trusting the keys rpm took on for this repository, unless another
+# enabled repository signs with them too.
+shared=$(key_files others | fingerprints)
+key_files this | fingerprints | sort -u | while read -r fpr; do
+  grep -qxF "$fpr" "$st/keys-had" 2>/dev/null && continue
+  grep -qxF "$fpr" <<< "$shared" && continue
+  key=$(installed_key "$fpr")
+  [ -z "$key" ] || untrust "$key"
+done

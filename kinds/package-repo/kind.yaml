@@ -1,9 +1,10 @@
 # Turns on a dnf repository that's defined but switched off (Fedora ships
 # some off, like RPM Fusion's NVIDIA driver repository). Down switches it
-# back off; a repository that was already on is left alone.
+# back off, and stops trusting the signing keys rpm took on for it. A
+# repository that was already on is left alone.
 params:
   id: { required: true }   # the repository id, as dnf repo list --all shows it
 files: [lib.sh]
-requires: [dnf, awk]
+requires: [dnf, awk, gpg, python3]
 root: true
 platforms: [linux]
