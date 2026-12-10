@@ -29,6 +29,9 @@ type Options struct {
 	Only, Skip []string
 	// Reinstall lists layers to reinstall even if they are up.
 	Reinstall []string
+	// SudoPasswordFile holds the admin password ("-" for stdin), for runs
+	// with no terminal. Only its path is kept here, never the password.
+	SudoPasswordFile string
 	// Interactive allows questions (a terminal is attached).
 	Interactive bool
 	// Verbose prints every line of every step instead of the live view.

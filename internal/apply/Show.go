@@ -42,7 +42,4 @@ func Show(p *Plan, out io.Writer) {
 		fmt.Fprintf(w, "  junk\t\tdelete\t%s\n", j)
 	}
 	w.Flush()
-	if p.Root() {
-		fmt.Fprintln(out, "Some steps need the admin password; Fitout asks for it once, before starting.")
-	}
 }

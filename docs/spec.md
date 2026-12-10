@@ -240,7 +240,12 @@ fitout install --dry-run          # show the plan, change nothing
    full output is saved in the state folder's `last-run/`. `--verbose`, or no
    terminal, prints every line. Manual steps always print plainly. If any layer needs root, ask for
    the admin password once at the start and keep sudo unlocked until the run
-   ends. A failed layer stops the layers that need it, not unrelated ones.
+   ends. With no terminal, `--sudo-password-file <file>` (`-` for stdin) gives
+   the password instead: Fitout checks it with `sudo -S -v`, then puts a
+   `sudo` shim first on PATH that runs the real sudo with an askpass helper,
+   since without a terminal sudo's ticket covers only one parent process. The
+   password is kept in a private file deleted when the run ends, never in
+   arguments, the environment, the log or an error. A failed layer stops the layers that need it, not unrelated ones.
 4. **Finish.** Show each end-of-run message once, under "To finish:": from
    `fitout finish` in kinds, and from a layer's `finish:` field when it came
    up. If the run succeeded and a step that ran asked for a restart, offer
@@ -249,7 +254,7 @@ fitout install --dry-run          # show the plan, change nothing
 
 **Flags:** `--dry-run` shows the plan and stops. `--yes` uses saved answers
 and defaults, never deletes app data, and fails at once if root is needed and
-sudo can't be unlocked without a prompt. With no terminal, anything that would
+sudo can't be unlocked without a prompt (or `--sudo-password-file`). With no terminal, anything that would
 ask stops before any change, with a message saying which flag to use.
 
 ## Records and log

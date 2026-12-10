@@ -23,6 +23,17 @@ commands need no `-f`. `--dry-run` shows a plan and changes nothing. `--yes`
 asks nothing (saved answers and defaults). `--verbose` prints every line of
 every step. Set `FITOUT_CACHE` to a folder to keep downloads between runs.
 
+## The admin password
+
+If any layer needs root, Fitout asks for the admin password once, before
+starting. With no terminal (an agent, a script), pass it in a file instead:
+
+    fitout install --only <id> --yes --sudo-password-file <file>
+    fitout install --only <id> --yes --sudo-password-file - < <file>   # from stdin
+
+The password never goes into arguments, the log or `last-run/`. Every `sudo`
+in the run (in kinds and `sh` layers) uses it through an askpass helper.
+
 ## Where things are
 
 - The manifest: wherever you keep it; Fitout remembers the last one installed.

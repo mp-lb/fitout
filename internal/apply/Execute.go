@@ -19,6 +19,13 @@ import (
 // Confirm shows the plan and asks once. It reports whether to execute.
 func Confirm(p *Plan, opts Options, runID string) (bool, error) {
 	Show(p, opts.Out)
+	if p.Root() {
+		how := "Fitout asks for it once, before starting"
+		if opts.SudoPasswordFile != "" {
+			how = "Fitout uses the one from --sudo-password-file"
+		}
+		fmt.Fprintf(opts.Out, "Some steps need the admin password; %s.\n", how)
+	}
 	active := p.Active()
 	if len(active) == 0 && len(p.Junk) == 0 {
 		fmt.Fprintln(opts.Out, "\nNothing to do.")

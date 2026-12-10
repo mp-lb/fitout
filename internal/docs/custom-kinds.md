@@ -46,6 +46,8 @@ Fitout runs them with:
 - `fitout finish "<message>"` shows a message at the end of the run;
   `fitout finish --restart` asks for a restart.
 - Scripts never ask questions.
+- Call plain `sudo` (found on PATH), never `/usr/bin/sudo`: with
+  `--sudo-password-file`, Fitout puts its own `sudo` first on PATH.
 - When a layer comes up, Fitout copies the kind's files into its record, and
   down runs that copy.
 
