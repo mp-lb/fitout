@@ -1,5 +1,7 @@
 # System packages via dnf. Down removes the ones that weren't installed
-# before; dnf also removes dependencies they pulled in, once unused.
+# before; dnf also removes dependencies they pulled in, once unused. When
+# names change, Fitout replaces the layer (down, then up), so a name taken
+# out of the list is removed and a new one is recorded.
 params:
   names: { required: true }   # space-separated package names
 requires: [dnf, rpm]

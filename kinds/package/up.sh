@@ -2,13 +2,25 @@
 set -euo pipefail
 st=$FITOUT_STATE
 names=$FITOUT_PARAM_NAMES
-[ -f "$st/added" ] || for n in $names; do rpm -q "$n" >/dev/null 2>&1 || echo "$n"; done > "$st/added"
+present() { rpm -q "$1" >/dev/null 2>&1; }
+# Record before changing: every name that isn't installed now and isn't
+# listed yet. Checked on every up, so a rerun after an interrupted run, or a
+# name added since, is recorded too.
+touch "$st/added"
+for n in $names; do
+  present "$n" || grep -qxF "$n" "$st/added" || echo "$n" >> "$st/added"
+done
 # Signing keys (gpg-pubkey) aren't packages to upgrade: a new one is a new
 # key, which the repository's layer looks after.
 installed() { rpm -qa --qf '%{NAME} %{VERSION}-%{RELEASE}\n' | grep -v '^gpg-pubkey ' | sort; }
 before=$(installed)
-if [ "$FITOUT_MODE" = reinstall ]; then
-  fitout run -- sudo dnf reinstall -y $names
+# dnf reinstall refuses a name that isn't installed, so reinstall the ones
+# that are and install the rest.
+missing=() have=()
+for n in $names; do if present "$n"; then have+=("$n"); else missing+=("$n"); fi; done
+if [ "$FITOUT_MODE" = reinstall ] && [ ${#have[@]} -gt 0 ]; then
+  fitout run -- sudo dnf reinstall -y "${have[@]}"
+  [ ${#missing[@]} -eq 0 ] || fitout run -- sudo dnf install -y "${missing[@]}"
 else
   fitout run -- sudo dnf install -y $names
 fi
