@@ -259,12 +259,13 @@ func joinNote(a, b string) string {
 // replaceIfChanged plans a layer that's up for replacing when the manifest
 // changed it since: its kind, or a parameter (inputs filled with saved
 // answers). Down runs from the record, so the old version is undone exactly
-// before the new one comes up. A one-way layer can't go down, so it's run
-// again instead.
+// before the new one comes up. A reinstall of a changed layer is a replace
+// too: reinstalling as the manifest now says would leave what was removed
+// from it behind. A one-way layer can't go down, so it's run again instead.
 func replaceIfChanged(step *Step, reg *kinds.Registry, params map[string]string, opts Options) error {
 	// A manual step's parameters are its message and check: editing them
 	// shouldn't ask again.
-	if (step.Action != ActSkip && step.Action != ActUpdate) || step.Kind.Name() == "user" {
+	if (step.Action != ActSkip && step.Action != ActUpdate && step.Action != ActReinstall) || step.Kind.Name() == "user" {
 		return nil
 	}
 	rec, recorded, err := opts.Store.Load(step.ID)
@@ -277,7 +278,10 @@ func replaceIfChanged(step *Step, reg *kinds.Registry, params map[string]string,
 	}
 	note := "changed in the manifest: " + what
 	if kinds.IsOneWay(step.Kind) {
-		step.Action, step.Note = ActUpdate, note
+		if step.Action == ActSkip {
+			step.Action = ActUpdate
+		}
+		step.Note = note
 		return nil
 	}
 	kind, err := reg.ForRecord(rec.Kind, rec.Custom, opts.Store.MetaDir(rec.ID))

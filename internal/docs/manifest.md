@@ -60,7 +60,8 @@ its place.
 ## Changing a layer
 
 Edit a layer that's up and the next `install` replaces it: down as it was
-recorded, then up as the manifest now says.
+recorded, then up as the manifest now says. Naming it in `--reinstall` does
+the same, so what you took out of the layer goes too.
 
 ## Choices
 
