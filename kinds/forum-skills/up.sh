@@ -6,7 +6,7 @@ st=$FITOUT_STATE
 store=$FITOUT_PARAM_STORE folder=${FITOUT_PARAM_FOLDER:-/}
 fm auth status >/dev/null 2>&1 || { echo "not logged in to Forum: run fm auth login, then rerun" >&2; exit 1; }
 if [ ! -f "$st/recorded" ]; then
-  # Where fm puts skills for each agent, and its record of installed sets.
+  # Where fm puts skills for each agent, and its record of installed packs.
   for d in "$HOME/.agents" "$HOME/.agents/skills" "$HOME/.codex" "$HOME/.codex/skills" \
            "$HOME/.gemini" "$HOME/.gemini/config" "$HOME/.gemini/config/skills" "$HOME/.forum/skills.json"; do
     [ -e "$d" ] || echo "$d"

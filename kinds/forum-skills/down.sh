@@ -8,10 +8,10 @@ store=$FITOUT_PARAM_STORE folder=${FITOUT_PARAM_FOLDER:-/}
 if command -v fm >/dev/null; then
   fitout run -- fm skills uninstall "$folder" --store "$store" --global
 fi
-# fm's record, once it lists no sets.
+# fm's record, once it lists no packs ("sets" in its version 1 format).
 rec="$HOME/.forum/skills.json"
 if grep -qxF "$rec" "$st/absent-dirs" && [ -f "$rec" ] &&
-   python3 -I -c 'import json,sys; sys.exit(0 if not json.load(open(sys.argv[1])).get("sets") else 1)' "$rec"; then
+   python3 -I -c 'import json,sys; m=json.load(open(sys.argv[1])); sys.exit(0 if not (m.get("packs") or m.get("sets")) else 1)' "$rec"; then
   fitout run -- rm -f "$rec"
 fi
 while read -r d; do

@@ -26,5 +26,5 @@ Each folder is a custom kind: `kind.yaml`, `up.sh`, `down.sh`, optional
 | `npm-prefix` | one global npm prefix for every Node version |
 | `npm` | one global npm CLI (`npm:` shorthand) |
 | `skills` | agent skills via the `skills` CLI |
-| `forum-skills` | a skill set from a Forum store via `fm skills` |
+| `forum-skills` | a skills pack from a Forum store via `fm skills` |
 | `claude-plugin` | a Claude Code plugin |
