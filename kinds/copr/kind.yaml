@@ -1,0 +1,10 @@
+# A Copr repository (a community package repository on Fedora), added with
+# dnf copr enable. Pair it with a package layer that needs it. Down removes
+# the repository and stops trusting its signing key, unless either was
+# there before.
+params:
+  project: { required: true }   # owner/project, e.g. scottames/ghostty
+files: [lib.sh]
+requires: [dnf5, gpg]
+root: true
+platforms: [linux]
