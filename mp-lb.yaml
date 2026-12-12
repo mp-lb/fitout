@@ -1,0 +1,11 @@
+# MAP Lab repo manifest. Edit this file; .simplkode/config.yaml is derived from it.
+slug: fitout
+name: Fitout
+type: github
+remote: mp-lb/fitout
+emoji: 🔧
+description: Set up your computer from one file, and undo it.
+tags:
+  - mp-lb
+  - nonstandard
+  - featured
