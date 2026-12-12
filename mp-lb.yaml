@@ -1,11 +1,5 @@
-# MAP Lab repo manifest. Edit this file; .simplkode/config.yaml is derived from it.
+# MAP Lab repo manifest. Name, emoji, description and tags come from its product manifest unless set here; .simplkode/config.yaml is derived from both.
 slug: fitout
-name: Fitout
 product: fitout
 type: github
 remote: mp-lb/fitout
-emoji: 🔧
-description: Set up your computer from one file, and undo it.
-tags:
-  - mp-lb
-  - experiment
