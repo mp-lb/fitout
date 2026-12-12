@@ -433,7 +433,7 @@ PATH`, every command works from any folder with no `--file`.
    URL).
 3. Commands: `install` / `uninstall` with `--only`, `--skip`, `--dry-run`,
    `--yes`; `status`; `log`.
-4. Proof: ws-setup's script layers rebuilt as custom kinds, passing the
+4. Proof: computer-setup's script layers rebuilt as custom kinds, passing the
    snapshot benchmark.
 5. Then: `mise`, `npm`, `cask`/`brew` with down, `snapshot`, the built-in docs,
    `add`/`remove`.
