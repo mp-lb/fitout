@@ -15,7 +15,7 @@ Each folder is a custom kind: `kind.yaml`, `up.sh`, `down.sh`, optional
 | `package-repo` | turns on a dnf repository that's switched off |
 | `rpm` | an rpm from a vendor URL, a download or a GitHub release, verified |
 | `appimage` | an AppImage, extracted, with a launcher |
-| `file` | a file or folder from beside the manifest |
+| `file` | a file or folder from beside the manifest, kept up to date |
 | `system-file` | the same, for system paths (sudo) |
 | `gsettings` | GNOME settings; down restores the old values |
 | `git-config` | global git settings |
