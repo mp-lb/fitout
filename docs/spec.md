@@ -425,6 +425,10 @@ installed from (Fitout remembers it in its state folder, `manifest-path`),
 else `~/.config/fitout/fitout.yaml`. So after the first `fitout install -f
 PATH`, every command works from any folder with no `--file`.
 
+`add` and `remove` edit only the layer's own lines (and, for `remove`, a
+comment directly above it): the rest of the manifest stays byte for byte the
+same, blank lines, comments and spacing included.
+
 ## v1 scope
 
 1. Core: layers, kinds, graph, plan, records, log; the manifest with 0.2
