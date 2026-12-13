@@ -124,13 +124,13 @@ func PlanUninstall(m *manifest.Manifest, reg *kinds.Registry, opts Options) (*Pl
 // appDataFound lists runtime data that appeared since the layer went up and
 // that down leaves: the kind's new data paths (see kinds.Owns), and new
 // entries in the usual app-data folders named after the layer's id or
-// package. Display names aren't used: their words ("System", "the") match
+// package (see nameWord). Display names aren't used: their words ("System", "the") match
 // unrelated folders.
 func appDataFound(r *state.Record, step *Step, kind kinds.Kind, opts Options) []string {
 	words := []string{r.ID}
 	for _, key := range []string{"id", "package", "tool"} {
-		if v := r.Params[key]; v != "" {
-			words = append(words, v[strings.LastIndexAny(v, "./@:")+1:])
+		if v := nameWord(r.Params[key]); v != "" {
+			words = append(words, v)
 		}
 	}
 	own := kinds.OwnsOf(kind, r.Params, r.Owns)
