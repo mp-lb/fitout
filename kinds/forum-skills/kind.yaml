@@ -2,7 +2,7 @@
 # listed agents. Down uninstalls the pack if this layer installed it. Needs fm
 # (@mp-lb/forum-cli) and a Forum login (`fm auth login`).
 params:
-  store:  { required: true }       # workspace/store, e.g. mp-lb/skills
+  store:  { required: true }       # workspace/store, e.g. mplb/skills
   folder: { default: / }           # folder in the store; / is the root
   agents: { default: all }         # codex, claude, antigravity or all
 requires: [fm, python3]
