@@ -4,6 +4,12 @@ source "$(dirname "$0")/lib.sh"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
+key_sha256=${FITOUT_PARAM_KEY_SHA256:-}
+if [ -n "$key_sha256" ] && [ -z "$key_url" ]; then
+  echo "$pkg: key-sha256 requires key" >&2
+  exit 1
+fi
+
 # 1. Get the file and verify it, before changing anything.
 if [ -n "$github" ]; then
   IFS=$'\t' read -r version url sha256 < <(latest_asset) || true
@@ -21,9 +27,14 @@ fi
 # The vendor's key, in a throwaway keyring: nothing goes into the system's.
 if [ -n "$key_url" ]; then
   mkdir "$tmp/keys"
-  curl -fsSL "$key_url" -o "$tmp/key.asc"
+  if [ -n "$key_sha256" ]; then
+    key_file=$(fitout fetch --sha256 "$key_sha256" "$key_url")
+    cp "$key_file" "$tmp/key.asc"
+  else
+    curl -fsSL "$key_url" -o "$tmp/key.asc"
+  fi
   rpmkeys --dbpath "$tmp/keys" --import "$tmp/key.asc"
-  rpmkeys --dbpath "$tmp/keys" -K "$file" | grep -q 'digests signatures OK$' ||
+  LC_ALL=C rpmkeys --dbpath "$tmp/keys" --define "_pkgverify_level all" -K "$file" | grep -q 'digests signatures OK$' ||
     { echo "$pkg: signature check FAILED for $file" >&2; exit 1; }
   echo "$pkg $version: signed by its vendor."
 fi
@@ -34,7 +45,9 @@ fi
 [ -f "$st/absent-groups" ] || for g in $groups; do getent group "$g" >/dev/null || echo "$g"; done > "$st/absent-groups"
 [ -f "$st/absent-alternatives" ] ||
   for a in $alternatives; do alternatives --display "$a" >/dev/null 2>&1 || echo "$a"; done > "$st/absent-alternatives"
-if [ -n "$key_url" ] && [ ! -f "$st/vendor-keys" ]; then
+# Pinned verification keys belong only to the temporary database. A user
+# may independently trust the same signer for several other applications.
+if [ -n "$key_url" ] && [ -z "$key_sha256" ] && [ ! -f "$st/vendor-keys" ]; then
   rpm --dbpath "$tmp/keys" -q gpg-pubkey > "$st/vendor-keys"
 fi
 

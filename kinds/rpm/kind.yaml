@@ -6,6 +6,7 @@ params:
   tag:          { default: "*" }     # release tag pattern
   asset:        {}                   # asset file pattern
   key:          {}                   # vendor key URL; required for ~/Downloads
+  key-sha256:   {}                   # pin the key file for isolated verification only
   leaves:       {}                   # space-separated paths/globs its scripts create
   groups:       {}                   # space-separated groups its scripts create
   alternatives: {}                   # space-separated alternatives it registers
