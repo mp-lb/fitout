@@ -1,5 +1,10 @@
 # An .rpm from a GitHub release (checked against GitHub's sha256) or found in
 # ~/Downloads by package name (checked against the vendor's key).
+# GitHub tags such as app-v* select the highest stable version with a matching
+# asset across all release pages. Fitout compares version numbers.
+# Use fitout install --only <id> to update a managed layer. For an unchanged
+# layer, add --reinstall <id> to reinstall the exact installed RPM build.
+# If the selected file is a different build or DNF does nothing, reinstall fails.
 params:
   package:      { required: true }   # rpm package name
   github:       {}                   # owner/repo; else look in ~/Downloads

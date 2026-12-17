@@ -12,21 +12,37 @@ st=$FITOUT_STATE
 
 # Prints "version<TAB>url<TAB>sha256" for the newest matching release asset.
 latest_asset() {
-  curl -fsSL "https://api.github.com/repos/$github/releases?per_page=100" |
-    python3 -I -c '
-import fnmatch, json, sys
-tag_pattern, asset_pattern = sys.argv[1], sys.argv[2]
+  python3 -I -c '
+import fnmatch, itertools, json, re, subprocess, sys
+
+repo, tag_pattern, asset_pattern = sys.argv[1:]
 prefix = tag_pattern.split("*")[0]
-for release in json.load(sys.stdin):
-    if release["draft"] or release["prerelease"] or not fnmatch.fnmatch(release["tag_name"], tag_pattern):
-        continue
-    for asset in release["assets"]:
-        if fnmatch.fnmatch(asset["name"], asset_pattern):
-            version = release["tag_name"].removeprefix(prefix).lstrip("v")
-            digest = (asset.get("digest") or "").removeprefix("sha256:")
-            print(version, asset["browser_download_url"], digest, sep="\t")
-            sys.exit()
-' "$tag_pattern" "$asset_pattern"
+best = None
+for page in itertools.count(1):
+    url = f"https://api.github.com/repos/{repo}/releases?per_page=100&page={page}"
+    releases = json.loads(subprocess.check_output(["curl", "-fsSL", url]))
+    for release in releases:
+        tag = release["tag_name"]
+        if release["draft"] or release["prerelease"] or not fnmatch.fnmatch(tag, tag_pattern):
+            continue
+        version = tag.removeprefix(prefix).lstrip("v") or tag.lstrip("v")
+        # Some publishers leave preview tags marked as regular releases.
+        if re.search(r"(?<=\d)[.-]?(alpha|beta|rc|dev|preview|nightly)(?:\d|[.-]|$)", version, re.I):
+            continue
+        # Prefer numbered versions over aliases such as "latest".
+        # Compare numeric components, keeping the URL and checksum together.
+        rank = tuple(int(n) if n.isdigit() else n for n in re.split(r"([0-9]+)", version))
+        for asset in release["assets"]:
+            if fnmatch.fnmatch(asset["name"], asset_pattern):
+                digest = (asset.get("digest") or "").removeprefix("sha256:")
+                candidate = (version[:1].isdigit(), rank, version, asset["browser_download_url"], digest)
+                if best is None or candidate > best:
+                    best = candidate
+    if len(releases) < 100:
+        break
+if best:
+    print(*best[2:], sep="\t")
+' "$github" "$tag_pattern" "$asset_pattern"
 }
 
 # Prints the newest .rpm in ~/Downloads whose package name is $pkg.

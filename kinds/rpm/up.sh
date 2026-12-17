@@ -53,7 +53,18 @@ fi
 
 # 3. Install.
 if [ "$FITOUT_MODE" = reinstall ]; then
+  # DNF can exit zero without a transaction for a different build.
+  target=$(rpm -qp --qf '%{NEVRA}' "$file")
+  before=$(rpm -q --qf '%{DBINSTANCE}' "$target") || {
+    echo "$target is not installed. Run fitout install without --reinstall to update." >&2
+    exit 1
+  }
   fitout run -- sudo dnf reinstall -y "$file"
+  after=$(rpm -q --qf '%{DBINSTANCE}' "$target")
+  if [ "$before" = "$after" ]; then
+    echo "$pkg: DNF did not reinstall $target" >&2
+    exit 1
+  fi
 else
   fitout run -- sudo dnf install -y "$file"
 fi
